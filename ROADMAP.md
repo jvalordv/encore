@@ -1665,6 +1665,26 @@ Not scheduled. Pull one in only when the owner asks.
   3.4.5 stack). Options were faster-whisper directly (CTranslate2 on
   CUDA 12, why torch is on cu128) with our own word alignment, or whisperx
   in its own venv as a subprocess. Mind disk space.
+- **Word-timed lyrics by forced alignment** (owner, 2026-12-15). No
+  transcription: the LRCLIB text (W6) is already known, so align it to
+  the separated vocal with torchaudio's MMS_FA (in `torchaudio~=2.11`,
+  which the service already holds; no Whisper stack). Align on the vocal
+  stem only (the full mix confuses it). Treat LRCLIB's line starts as
+  guard rails: where a line's aligned start disagrees badly, re-align
+  that line alone between its neighbours (LRCLIB lines can be well
+  over 10 s off). Strip accents for the aligner, show the original
+  words. Store word times beside the lines in the lyrics record; the
+  lane then highlights word by word, and learning mode could name the
+  late or early word instead of the line. Where alignment is unsure,
+  keep line timing rather than guess. Idea from OpenSing
+  (github.com/a-streetcoder/OpenSing, `helper/make.py`).
+- **Separation that keeps the backing vocals** (owner, 2026-12-15).
+  demucs `htdemucs_ft` puts backing vocals in the vocal stem, so the
+  backing loses its harmonies. A mel-band RoFormer karaoke model splits
+  lead from backing vocals. Offer it beside demucs as an
+  `ENCORE_SEPARATION_MODEL` choice, not a replacement; check the
+  weights' licence, size, VRAM on the 4070 Ti and the extra package it
+  needs, and keep the lead-only stem for the reference melody.
 - **Deeper analysis in the service.** Re-tracking the take with crepe,
   DTW alignment, vibrato, dynamics, timbre and breath features, the
   match-mode rules that need them (`docs/COACHING.md`), and speaker bleed
