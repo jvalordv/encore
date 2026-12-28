@@ -8,6 +8,7 @@
 import { CalibrationError, describeLatency, latencyKey, measureLatency } from '../../audio/latency';
 import type { LatencyResult } from '../../audio/latency';
 import { isRunning } from '../../audio/transport';
+import { RECORDING_SONG_BUSY } from '../record-song';
 import { clampEmbedOffsetS, MAX_EMBED_OFFSET_S, MAX_LATENCY_S } from '../settings';
 import type { TraceCalibration } from '../take-trace';
 import type { SessionCore } from './core';
@@ -35,6 +36,10 @@ export class LatencyController {
     const state = store.state;
     if (!parts || state.calibrating || state.recording || takes.startingRecord) return;
     if (this.core.micCheck.active) return;
+    if (this.core.recordSong.busy) {
+      store.setStatus(RECORDING_SONG_BUSY, 'warn');
+      return;
+    }
     if (!(await this.core.input.ensureInput())) return;
     // The song, whether a file or a YouTube video, would drown the chirps; a
     // take playing by itself would too, and is simply stopped.

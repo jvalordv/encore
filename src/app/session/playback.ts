@@ -31,7 +31,9 @@ export class PlaybackController {
     // song's sound is recorded as it plays: the share prompt is asked for on
     // this press, and the song starts once it has been answered, not under
     // the dialog.
-    const armed = this.core.songReference.takeArmed();
+    // While a song is being recorded the video's sound waits
+    // for a later press: two shares at once would cross.
+    const armed = this.core.recordSong.busy ? null : this.core.songReference.takeArmed();
     if (armed) {
       void armed.then(() => {
         if (this.core.songs.active === transport) this.start(transport);

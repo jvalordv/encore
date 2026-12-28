@@ -666,6 +666,16 @@ so learning mode when it is up. Scoring and tips run in the browser.
     polls (`pollAlignment`); on `done` it fetches the reference again and
     `state.reference.alignedFrom` makes the track one to score
     (`isKaraokeTrack`). A refusal writes nothing.
+  - *Choosing the original* (W13; `src/app/reference-pick.ts`,
+    `src/app/session/reference-pick.ts`). The Song reference card, for a
+    YouTube song or a file the service holds, offers "Use another song's
+    melody": every other Library song with a melody. The choice is kept per
+    song in the `ui` record and taken as far as it can go: a held song is
+    aligned once its separation and reference steps have settled; a video is
+    first taken over from a held recording, or its sound is armed to be
+    recorded and aligned once uploaded and prepared. An unfinished choice is
+    taken up again after a reload; a refused pair is asked again only by a
+    press.
   - *Capture cross-check* (WL3b). When a song has `source.*` and
     `capture.wav`, `check_capture` runs the same chroma alignment (no key
     search) as a job queued by the capture route and records
@@ -792,6 +802,35 @@ always skips.
   and the bar says once that the analysis needs it. Each finished song gets its
   Melody, Key or Backing badge. The queue's rules are pure
   (`src/app/ingest.ts`, `test/ingest.test.ts`).
+- **Record a song (W13).** A song that cannot be linked (its owner blocks
+  embedding) can be recorded: the button under the drop zone opens a small
+  recorder with a "Record from" choice (`src/audio/sound-recorder.ts`,
+  `src/app/session/record-song.ts`, `panels/record-song.ts`, words in
+  `src/app/record-song.ts`). *Another tab* (default) asks for a tab share with
+  audio (`selfBrowserSurface: 'exclude'`, the tab stays audible). *This
+  computer's sound* asks for the whole screen with system audio
+  (`displaySurface: 'monitor'`, `systemAudio: 'include'`; Chrome or Edge on
+  Windows). Either way the picture is dropped at once. *Microphone or line
+  input* (W13c, the last resort) opens an input of the recorder's own with echo
+  cancellation, noise suppression and auto gain off whatever Monitoring says;
+  it follows the singing mic unless another is picked, falls back quietly when
+  the picked one is gone, and never changes the singer's mic or setting. The
+  source and input are remembered in `src/app/ui-choices.ts`. The PCM
+  worklet's blocks are appended with no video clock, up to 15 minutes; the
+  meter says when the sound is clipping; a share that ends or an input that is
+  unplugged keeps what was heard. Leading and trailing silence is trimmed, and
+  the WAV, named after the typed title, goes to the ingest queue as a
+  background song (`IngestController.addRecording`): it is uploaded to
+  `POST /songs` and analysed like a dropped file without replacing the song in
+  use, joins the Library once the service holds it, and reopens from the
+  service's copy. Recording does not need the service: the panel says when it
+  is down, and the WAV stays in the page, with Save WAV and Try again, until
+  the analysis has succeeded. Nothing is downloaded from any site and what is
+  recorded is never routed to the speakers. While it records, takes,
+  calibration, the Mic check and the video's own capture wait. A refused or
+  failed link also says why under the link box (`src/app/link-note.ts`), with
+  Open on YouTube and Record it for a blocked video. Tests use `?captureFake`
+  for the two shares and the browser's fake device for the input.
 - **Takes per song in the Library (W10b, owner 2026-11-08).**
   `state.library.takes` holds the summaries of every song take (never the WAVs), read by the
   Library controller when the drawer opens, a take is saved, deleted or

@@ -35,7 +35,7 @@ describe('describeAlign', () => {
   it('reports the key offset and the confidence when done', () => {
     const done = { phase: 'done' as const, progress: 1, keyOffset: 2, confidence: 0.87, message: '' };
     expect(describeAlign(done)).toBe(
-      "Scoring against the original's melody, 2 semitones higher than the original (match 87%).",
+      "Using the original's melody, 2 semitones higher than the original (songs match 87%).",
     );
   });
 

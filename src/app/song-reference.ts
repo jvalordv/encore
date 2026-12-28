@@ -7,7 +7,10 @@
  * This file holds the words and the decisions around it: what Encore has for
  * the song (`melodySourceOf`, `keySourceOf`), what that means for learning
  * mode, the card's view (`describeSongReference`), and when to ask or to go
- * ahead without asking (`offerFor`). Pure, so each is tested without a page;
+ * ahead without asking (`offerFor`). The card also offers another Library
+ * song's melody for the song in use (src/app/reference-pick.ts), which is the
+ * one part a file song the service holds gets too. Pure, so each is tested
+ * without a page;
  * the Session's controller (session/song-reference.ts) acts on them and the
  * panel (panels/song-reference.ts) draws the view.
  *
@@ -22,12 +25,17 @@ import type { AlignState } from './align';
 import { describeAlign } from './align';
 import { canStop, captureLine, isCapturing } from './capture';
 import type { CaptureState } from './capture';
+import type { KaraokeState } from './karaoke';
 import type { KeyState } from './key-state';
+import type { LibraryEntry } from './library';
 import { CHECKING_NOTE, LOADING_NOTE, stepLines } from './prepare';
 import type { PreparePhase, PrepareState } from './prepare';
 import { skippedForNoVocal } from './reference';
 import type { ReferenceState } from './reference';
+import { describePicker } from './reference-pick';
+import type { PickerView } from './reference-pick';
 import type { PracticeMode } from './settings';
+import type { OriginalChoice } from './ui-choices';
 
 /** Where the song's melody came from: nowhere, this video, or its original. */
 export type MelodySource = 'none' | 'video' | 'original';
@@ -43,6 +51,8 @@ export interface SongRefState {
   armed: boolean;
   /** The singer chose "Not now" for this song in this session. */
   declined: boolean;
+  /** The service holds the song in use, so another melody can be lined up. */
+  held?: boolean;
 }
 
 /** The state of a page whose song has no reference asked for. */
@@ -80,19 +90,25 @@ export const READY_NOTE =
   "Records this video's sound from this tab while you sing the first take, then " +
   'the local service reads its melody and key. See service/README.md.';
 /** The hint under a karaoke or instrumental video. */
-export const KARAOKE_HINT = 'This looks like a karaoke track, so there is no singing in it to read.';
+export const KARAOKE_HINT =
+  'This looks like a karaoke track, so there is no singing in it to read. ' +
+  "Pick the original song under 'Use another song's melody'.";
 /** The note while a prepared song waits for its melody. */
 export const READING_NOTE = 'Reading the melody…';
 
-/** The melody's source in plain words, as the card's first line. */
-export function melodyLine(source: MelodySource): string {
+/**
+ * The melody's source in plain words, as the card's first line. `title` names
+ * the original it was borrowed from, when the Library knows it; `file` says
+ * the song is a file, not a video.
+ */
+export function melodyLine(source: MelodySource, about: { title?: string; file?: boolean } = {}): string {
   switch (source) {
     case 'none':
       return 'Melody: none';
     case 'video':
-      return 'Melody: from this video';
+      return about.file ? 'Melody: from this song' : 'Melody: from this video';
     case 'original':
-      return 'Melody: from the original (aligned)';
+      return `Melody: from ${about.title ?? 'the original'} (aligned)`;
   }
 }
 
@@ -200,12 +216,22 @@ export interface SongRefInput {
   takes: ReadonlyArray<{ report?: TakeReport }>;
   /** True when this browser can share a tab's sound. */
   captureSupported: boolean;
+  /** The song in use; null when there is none. */
+  songId: string | null;
+  /** The Library, for the songs whose melody can be borrowed. */
+  library: readonly LibraryEntry[];
+  /** The remembered originals. */
+  originals: readonly OriginalChoice[];
+  /** The service's work on a file, for why a choice is still waiting. */
+  karaoke: Pick<KaraokeState, 'phase' | 'message'>;
 }
 
 /** What the panel draws for the card. */
 export interface SongRefView {
-  /** False while no YouTube video is the song. */
+  /** False unless the song is a YouTube video or a file the service holds. */
   visible: boolean;
+  /** The other songs' melodies on offer. */
+  picker: PickerView;
   melodySource: MelodySource;
   keySource: KeySource;
   melody: string;
@@ -234,6 +260,23 @@ export function describeSongReference(input: SongRefInput): SongRefView {
   const keySource = keySourceOf(input.key, input.takes, input.mode);
   const karaoke = melodySource !== 'original' && (input.titleKaraoke || skippedForNoVocal(reference));
   const recording = isCapturing(capture) || capture.phase === 'preparing';
+  // With no video there is only a file, and it gets the card once it is held.
+  const file = phase === 'none';
+  const borrowed = melodySource === 'original' ? (reference.alignedFrom ?? null) : null;
+  const picker = describePicker({
+    songId: input.songId,
+    entries: input.library,
+    choices: input.originals,
+    held: songRef.held === true,
+    armed: songRef.armed,
+    capture,
+    prepare: phase,
+    karaoke: input.karaoke,
+    align: input.align,
+    alignedFrom: borrowed,
+  });
+  // A chosen original says what the recording is for.
+  const armedNote = picker.plan || ARMED_NOTE;
   const offer = offerFor({
     mode: input.mode,
     autoReference: input.autoReference,
@@ -271,7 +314,7 @@ export function describeSongReference(input: SongRefInput): SongRefView {
         note = NO_RECORDING_NOTE;
         title = NO_RECORDING_NOTE;
       } else if (songRef.armed) {
-        note = ARMED_NOTE;
+        note = armedNote;
         hint = ARMED_HINT;
       } else {
         note = READY_NOTE;
@@ -292,7 +335,7 @@ export function describeSongReference(input: SongRefInput): SongRefView {
       note = prepare.message;
       break;
     case 'failed':
-      note = songRef.armed ? ARMED_NOTE : prepare.message;
+      note = songRef.armed ? armedNote : prepare.message;
       hint = songRef.armed ? ARMED_HINT : '';
       break;
   }
@@ -316,10 +359,14 @@ export function describeSongReference(input: SongRefInput): SongRefView {
   const nothingLeft = phase === 'none' || phase === 'prepared' || melodySource !== 'none';
   const prompt = offer === 'prompt';
   return {
-    visible: phase !== 'none',
+    visible: !file || (songRef.held === true && input.songId !== null),
+    picker,
     melodySource,
     keySource,
-    melody: melodyLine(melodySource),
+    melody: melodyLine(melodySource, {
+      title: input.library.find((entry) => entry.id === borrowed)?.title,
+      file,
+    }),
     key: keyLine(keySource),
     // Learning-mode copy: karaoke mode shows nothing of it.
     meaning: input.mode === 'learning' ? meaningLine(melodySource) : '',

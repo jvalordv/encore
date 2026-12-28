@@ -18,6 +18,7 @@ import { encodeWavBlob } from '../../audio/wav';
 import { isAbortError, ServiceClient, ServiceError } from '../../service/client';
 import { initialMicCheck, isActivePhase, PAIR_CHANGED, secondsLeft, sectionAt, stepMachine } from '../mic-check';
 import type { MicCheckEvent, MicCheckState } from '../mic-check';
+import { RECORDING_SONG_BUSY } from '../record-song';
 import type { SessionCore } from './core';
 import { messageOf, sleep } from './helpers';
 
@@ -75,6 +76,10 @@ export class MicCheckController {
     if (isActivePhase(state.micCheck.phase)) return;
     if (state.recording || takes.startingRecord || state.calibrating) {
       store.setStatus('Finish recording or calibrating before the Mic check.', 'warn');
+      return;
+    }
+    if (this.core.recordSong.busy) {
+      store.setStatus(RECORDING_SONG_BUSY, 'warn');
       return;
     }
     this.active = true;

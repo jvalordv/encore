@@ -15,6 +15,7 @@
 import { isAbortError, ServiceClient } from '../../service/client';
 import { alignStateOf, initialAlign } from '../align';
 import type { AlignState } from '../align';
+import type { AlignmentStatus } from '../../service/types';
 import { describeServiceError } from '../prepare';
 import type { SessionCore } from './core';
 
@@ -65,15 +66,27 @@ export class AlignController {
     }
   }
 
-  /** Asks for the alignment, follows it, and brings the melody in when done. */
+  /**
+   * Asks for the alignment, follows it, and brings the melody in when done.
+   * The service runs one match per karaoke song: while one to another original
+   * is queued or running, a new request is ignored and the answers describe
+   * that one. Its progress and outcome are not this run's, so it is waited out
+   * and the request made again.
+   */
   private async align(client: ServiceClient, signal: AbortSignal, karaokeId: string, originalId: string): Promise<void> {
     this.set({ phase: 'working', progress: 0, message: '' });
-    await client.alignSong(karaokeId, originalId, signal);
-    const result = await client.pollAlignment(karaokeId, {
-      signal,
-      onUpdate: (alignment) => this.core.store.patch({ align: alignStateOf(alignment) }),
-    });
-    if (result === null || signal.aborted) return;
+    const ours = (alignment: AlignmentStatus): boolean => alignment.original_id === originalId;
+    let result: AlignmentStatus | null;
+    do {
+      await client.alignSong(karaokeId, originalId, signal);
+      result = await client.pollAlignment(karaokeId, {
+        signal,
+        onUpdate: (alignment) => {
+          if (ours(alignment)) this.core.store.patch({ align: alignStateOf(alignment) });
+        },
+      });
+      if (result === null || signal.aborted) return;
+    } while (!ours(result));
     this.core.store.patch({ align: alignStateOf(result) });
     if (result.state !== 'done') return;
     if (!(await this.core.stems.adoptAligned(karaokeId)) && !signal.aborted) {

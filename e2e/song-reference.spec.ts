@@ -235,7 +235,7 @@ test('5. "Do this for every song" is kept by Get the melody, and then a song arm
   expect(service.songRequests()).toEqual([{ method: 'GET', path: `/songs/yt-${VIDEO}` }]);
 });
 
-test('6. a karaoke video says so, and offers neither a download nor a way to borrow another melody', async () => {
+test('6. a karaoke video says so, points to the picker and offers no download', async () => {
   await openWithLink({}, KARAOKE_TITLE);
   await expect(page.getByTestId('reference-hint')).toContainText('looks like a karaoke track');
   await expect(page.getByTestId('reference-find-original')).toHaveCount(0);

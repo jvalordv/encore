@@ -12,12 +12,14 @@ import {
   changedUiChoices,
   DEFAULT_UI_CHOICES,
   MAX_EXPANDED,
+  MAX_ORIGINALS,
   parseUiChoices,
   sanitizeUiChoices,
   serializeUiChoices,
   toggledId,
   UI_CHOICES_KEY,
   uiChoicesPatch,
+  withOriginal,
 } from '../src/app/ui-choices';
 import { memoryStore } from '../src/app/storage';
 import { makeHarness } from './session-harness';
@@ -153,5 +155,46 @@ describe('the Session controller', () => {
     expect(h.store.state.ui).toEqual(DEFAULT_UI_CHOICES);
     expect(h.store.state.library.view).toBe('all');
     expect(h.store.state.backing.shown).toBe(true);
+  });
+});
+
+describe('the remembered originals', () => {
+  const choice = (song: string, original = 'orig') => ({ song, original, refused: false });
+
+  it('keeps valid ids only, the newest choice per song, and no song as its own original', () => {
+    const read = uiChoicesPatch({
+      originals: [
+        choice('a', 'x'),
+        choice('yt-abc', 'b'),
+        choice('a', 'y'),
+        choice('same', 'same'),
+        choice('../etc', 'x'),
+        choice('c', ''),
+        { song: 'd', original: 'x', refused: 'yes' },
+        'text',
+        null,
+      ],
+    });
+    expect(read.originals).toEqual([choice('yt-abc', 'b'), choice('a', 'y'), choice('d', 'x')]);
+    expect(uiChoicesPatch({ originals: 'a' })).toEqual({});
+    expect(sanitizeUiChoices({ originals: [] }).originals).toEqual([]);
+  });
+
+  it('is bounded, dropping the oldest', () => {
+    let list: ReturnType<typeof choice>[] = [];
+    for (let i = 0; i <= MAX_ORIGINALS; i++) list = withOriginal(list, choice(`song${i}`));
+    expect(list).toHaveLength(MAX_ORIGINALS);
+    expect(list[0].song).toBe('song1');
+  });
+
+  it('is stored, goes into the export and is cleared by Reset all', () => {
+    const settings = memoryStore();
+    const h = makeHarness(undefined, undefined, settings);
+    h.core.ui.set({ originals: [choice('a')] });
+    expect(parseUiChoices(settings.get(UI_CHOICES_KEY)).originals).toEqual([choice('a')]);
+    const exported = h.core.settings.exportText('plain', false);
+    expect(JSON.parse(exported).ui.originals).toEqual([choice('a')]);
+    h.core.ui.reset();
+    expect(h.core.ui.get().originals).toEqual([]);
   });
 });

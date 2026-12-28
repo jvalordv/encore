@@ -11,6 +11,7 @@ import type { TakeReport } from '../src/analysis/score';
 import { initialAlign } from '../src/app/align';
 import { initialCapture } from '../src/app/capture';
 import type { CaptureState } from '../src/app/capture';
+import { initialKaraoke } from '../src/app/karaoke';
 import { initialKey } from '../src/app/key-state';
 import { initialPrepare } from '../src/app/prepare';
 import type { PrepareState } from '../src/app/prepare';
@@ -62,6 +63,10 @@ function input(over: Partial<SongRefInput> = {}): SongRefInput {
     titleKaraoke: false,
     takes: [],
     captureSupported: true,
+    songId: 'yt-abc123',
+    library: [],
+    originals: [],
+    karaoke: initialKaraoke(),
     ...over,
   };
 }

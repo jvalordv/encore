@@ -305,3 +305,13 @@ test('7. at phone width the handle is gone and the collapse button remains', asy
   await expect(page.locator('#app')).toHaveAttribute('data-panel', 'open');
   await page.setViewportSize({ width: 1280, height: 720 });
 });
+
+test('a short window scrolls the panel and never squashes the search', async () => {
+  const before = page.viewportSize()!;
+  await page.setViewportSize({ width: 1280, height: 640 });
+  const box = page.getByTestId('search');
+  await expect(box).toBeVisible();
+  // Its own scroll once let it shrink to a sliver while the rest kept its size.
+  expect((await box.boundingBox())!.height).toBeGreaterThan(150);
+  await page.setViewportSize(before);
+});

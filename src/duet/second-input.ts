@@ -15,6 +15,7 @@ import type { PitchFrame } from '../analysis/pitch';
 import { classifyMicError } from '../audio/mic';
 import { CalibrationError, describeLatency, latencyKey, measureLatency } from '../audio/latency';
 import { isRunning } from '../audio/transport';
+import { RECORDING_SONG_BUSY } from '../app/record-song';
 import type { SessionCore } from '../app/session/core';
 import { frameToSongTime, messageOf, orderedFrameTime } from '../app/session/helpers';
 import type { SecondParts } from '../app/session/types';
@@ -213,6 +214,10 @@ export class SecondInput {
     const { capture } = this.parts;
     const state = store.state;
     if (state.calibrating || state.duet.calibratingB || state.recording || takes.startingRecord) return;
+    if (this.core.recordSong.busy) {
+      store.setStatus(RECORDING_SONG_BUSY, 'warn');
+      return;
+    }
     if (!capture) {
       store.setStatus('This second mic cannot be calibrated.', 'warn');
       return;

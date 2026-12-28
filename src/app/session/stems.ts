@@ -68,6 +68,8 @@ export class StemsController {
   private transientReference: LaneReference | null = null;
   // The service's id for the song in use, once it has answered for it.
   private serviceId: string | null = null;
+  // The Player's key of the song `serviceId` belongs to.
+  private servedHash: string | undefined;
   // The lane's rows before the Mic check fitted them to its melody.
   private savedRange: { midiLow: number; midiHigh: number } | null = null;
 
@@ -102,6 +104,9 @@ export class StemsController {
    * through separation and the melody.
    */
   follow(status: SongStatus): void {
+    // A stored upload arrives here straight from another song, whose melody,
+    // key and stems must not be read as its own.
+    this.reset();
     const job = this.begin();
     void this.guarded(job, () => this.carryOn(job, new ServiceClient(this.clientOptions()), status));
   }
@@ -116,6 +121,7 @@ export class StemsController {
     this.job = null;
     this.heldFile = null;
     this.serviceId = null;
+    this.servedHash = undefined;
     this.core.align.reset();
     this.core.backing.reset();
     this.core.mix.clear();
@@ -136,6 +142,14 @@ export class StemsController {
   /** The service's id for the song in use; null before it has answered. */
   songId(): string | null {
     return this.serviceId;
+  }
+
+  /**
+   * The Player's key of the song `songId()` names. A load in progress can have
+   * the next song in the Player while the service id is still the last one's.
+   */
+  songHash(): string | undefined {
+    return this.serviceId === null ? undefined : this.servedHash;
   }
 
   /**
@@ -274,6 +288,7 @@ export class StemsController {
   /** The common road: separation, the stems, the melody. */
   private async carryOn(job: Job, client: ServiceClient, first: SongStatus): Promise<void> {
     this.serviceId = first.song_id;
+    this.servedHash = job.hash;
     this.setKaraoke({ phase: 'preparing', steps: first.steps, message: '' });
     const separated = await this.settle(job, client, first, 'separation', 'preparing');
     if (!separated) return;

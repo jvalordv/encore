@@ -34,6 +34,7 @@ import { mountKeyboardPanel } from './panels/keyboard';
 import { mountKeyShiftPanel } from './panels/key-shift';
 import { mountLeftPanel } from './panels/left-panel';
 import { mountLibraryPanel } from './panels/library';
+import { mountLinkNotePanel } from './panels/link-note';
 import { mountLyricsPanel } from './panels/lyrics';
 import { mountMicCheckPanel } from './panels/mic-check';
 import { mountMicHealthPanel } from './panels/mic-health';
@@ -42,6 +43,7 @@ import { mountNoteGuidePanel } from './panels/note-guide';
 import { mountProfileDialog } from './panels/profile-dialog';
 import { mountProfilePicker } from './panels/profile-select';
 import { mountProgressPanel } from './panels/progress';
+import { mountRecordSongPanel } from './panels/record-song';
 import { mountReportPanel } from './panels/report';
 import { mountSingersPanel } from './panels/singers';
 import { mountSearchPanel } from './panels/search';
@@ -374,6 +376,14 @@ export function mountUI(session: Session, root: Document = document): UI {
   };
   const loadLink = (text: string): void => void session.loadLink(text);
 
+  cleanups.push(mountLinkNotePanel(get('link-note'), { store, session, input: linkInput }));
+  cleanups.push(
+    mountRecordSongPanel(get('record-song'), {
+      store,
+      session,
+      toggle: get<HTMLButtonElement>('record-song-toggle'),
+    }),
+  );
   // The song's karaoke track and its mix are a panel of their own.
   cleanups.push(mountSongReferencePanel(get('song-reference'), { store, session }));
   // The bar under the drop zone: every song dropped together, analysed up front.

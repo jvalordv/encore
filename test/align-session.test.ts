@@ -113,6 +113,34 @@ describe('AlignController', () => {
     expect(h.store.state.reference.phase).toBe('skipped');
   });
 
+  it.each(['done', 'refused', 'failed'] as const)(
+    'waits out a match to another original that ends %s, then asks again',
+    async (state) => {
+      const answers = service(done);
+      const other: AlignmentStatus = { state, progress: 1, original_id: 'other', reason: 'About the other song.' };
+      // The first request is ignored: what comes back is the other job's.
+      vi.spyOn(ServiceClient.prototype, 'pollAlignment').mockImplementationOnce(async (_id, options) => {
+        options?.onUpdate?.({ state: 'running', progress: 0.5, original_id: 'other' });
+        options?.onUpdate?.(other);
+        return other;
+      });
+      const h = await karaokeSong();
+      answers.fetchReference.mockClear();
+      const seen: string[] = [];
+      h.store.subscribe(({ align }, changed) => {
+        if (changed.has('align')) seen.push(`${align.phase} ${align.progress} ${align.message}`);
+      });
+
+      await h.core.align.useSong('original1');
+
+      expect(answers.align.mock.calls.map((call) => call[1])).toEqual(['original1', 'original1']);
+      // Nothing of the other job is published: only the wait, then this one.
+      expect(seen.filter((line) => !line.startsWith('working 0 '))).toEqual(['done 1 ', 'done 1 ']);
+      expect(answers.fetchReference).toHaveBeenCalledTimes(1);
+      expect(h.store.state.reference).toMatchObject({ phase: 'ready', alignedFrom: 'original1' });
+    },
+  );
+
   it('says why when the service turns the request down', async () => {
     service(new ServiceError('rejected', 'The original has no melody to follow yet.', 422));
     const h = await karaokeSong();

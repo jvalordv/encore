@@ -64,6 +64,7 @@ import type { LibraryView } from './library-state';
 import type { MixChoice } from './mix';
 import { SessionCore } from './session/core';
 import type { ProfilesController } from './session/profiles';
+import type { RecordSongController } from './session/record-song';
 import { buildParts } from './session/parts';
 import type { ImportOutcome } from './session/settings';
 import type { PanelLayout } from './panel-layout';
@@ -137,6 +138,11 @@ export class Session {
     return this.core.profiles;
   }
 
+  /** "Record a song" (session/record-song.ts). */
+  get recordSong(): RecordSongController {
+    return this.core.recordSong;
+  }
+
   /** The active transport (audio player or YouTube); null without Web Audio. */
   get transport(): Transport | null {
     return this.core.songs.active;
@@ -189,6 +195,7 @@ export class Session {
     this.core.devices.stop();
     this.core.takes.stopSolo();
     this.core.stems.reset();
+    this.core.recordSong.dispose();
     this.core.ingest.dispose();
     this.core.search.dispose();
     this.core.songs.dispose();
@@ -230,6 +237,11 @@ export class Session {
   /** Loads a pasted YouTube link into the embedded player as the song. */
   loadLink(text: string): Promise<void> {
     return this.core.songs.loadLink(text);
+  }
+
+  /** Clears what the line under the link box said. */
+  clearLinkNote(): void {
+    this.core.songs.clearLinkNote();
   }
 
   /** Takes over the recording of the linked song that the service holds, and switches to it. */
@@ -384,9 +396,17 @@ export class Session {
     this.core.search.findOriginal(video);
   }
 
-  /** Takes a prepared Library song as the original of the karaoke song in use. */
+  /**
+   * Borrows a Library song's melody for the song in use, lined up by the
+   * service, and remembers the choice.
+   */
   useAsOriginal(songId: string): Promise<void> {
-    return this.core.align.useSong(songId);
+    return this.core.songReference.pick.choose(songId);
+  }
+
+  /** Drops the original remembered for the song in use. */
+  forgetOriginal(): void {
+    this.core.songReference.pick.forget();
   }
 
   /** Loads a search result as the song, as a pasted link would be. */

@@ -94,10 +94,18 @@
           <input id="link-input" data-testid="link-input" data-help="Paste the link of a YouTube video, then press Load" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Add a YouTube link" aria-label="YouTube link" />
           <button type="button" id="link-load" data-testid="link-load" data-help="Load the YouTube link">Load</button>
         </div>
+        <!-- That the link is loading, or why it did not load, beside the box.
+             Built by src/app/panels/link-note.ts. -->
+        <div id="link-note" class="link-note" data-testid="link-note" hidden></div>
         <div id="dropzone" class="dropzone" data-testid="dropzone" data-help="Each song is analysed up front by the service, one at a time, so it is ready when you pick it" role="button" tabindex="0">
           Drop mp3 files here, or click to choose them
         </div>
         <input id="song-input" data-testid="song-input" type="file" accept="audio/*" multiple hidden />
+        <!-- Records a song playing in another tab, on this computer or into a
+             mic. The button and the small recorder are driven by
+             src/app/panels/record-song.ts. -->
+        <button type="button" id="record-song-toggle" data-testid="record-song-toggle" data-help="Record a song from a tab, this computer or a microphone, to practise against" aria-controls="record-song" aria-expanded="false">Record a song</button>
+        <section id="record-song" class="record-song" data-testid="record-song" aria-label="Record a song" hidden></section>
         <!-- One bar for every song dropped together, analysed up front by the
              service one at a time. Built by src/app/panels/ingest.ts. -->
         <div id="ingest" class="ingest" data-testid="ingest" hidden></div>
@@ -110,9 +118,10 @@
           <div id="song-duration" class="song-meta" data-testid="song-duration"></div>
           <p id="embed-note" class="song-meta" data-testid="embed-note" data-help="Live pitch and takes work here, with approximate timing. Get the melody to have the app play it on its own clock, with a karaoke track and the melody." hidden>Playing in YouTube's player. Live pitch and takes work here, with approximate timing.</p>
         </div>
-        <!-- The Song reference card, shown while a YouTube video is the song:
-             what Encore has for it (melody, key), what that means for learning
-             mode, and the one button that gets more. Built by
+        <!-- The Song reference card, shown while a YouTube video is the song or
+             the service holds the file that is: what Encore has for it (melody,
+             key), what that means for learning mode, and the ways to get more,
+             another song's melody among them. Built by
              src/app/panels/song-reference.ts from state.prepare, state.capture,
              state.reference and state.songRef. -->
         <div id="song-reference" class="prepare song-reference" data-testid="song-reference" role="group" aria-label="Song reference" hidden></div>

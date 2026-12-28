@@ -45,6 +45,8 @@ import { initialIngest } from './ingest';
 import type { IngestState } from './ingest';
 import { initialPrepare } from './prepare';
 import type { PrepareState } from './prepare';
+import { initialRecordSong } from './record-song';
+import type { RecordSongState } from './record-song';
 import { initialReference } from './reference';
 import type { ReferenceState } from './reference';
 import { initialSearch } from './search';
@@ -53,6 +55,8 @@ import { DEFAULT_GUIDE_LEVEL } from './settings';
 import type { PracticeMode, ScoringStyle } from './settings';
 import { initialLibrary } from './library-state';
 import type { LibraryState } from './library-state';
+import { initialLinkNote } from './link-note';
+import type { LinkNote } from './link-note';
 import type { TakeSummary } from './takes';
 import { sanitizeUiChoices } from './ui-choices';
 import type { UiChoices } from './ui-choices';
@@ -126,6 +130,10 @@ export interface AppState {
   songRef: SongRefState;
   /** The songs dropped together and analysed up front: the queue under the drop zone. */
   ingest: IngestState;
+  /** What the line under the YouTube link box says about the last link. */
+  linkNote: LinkNote;
+  /** "Record a song": its recorder, and the recordings it still holds. */
+  recordSong: RecordSongState;
   /**
    * Where the song stands on the way to its karaoke track (upload, the
    * service's steps, the stems), whatever the song's source.
@@ -242,6 +250,8 @@ export function initialState(): AppState {
     capture: initialCapture(),
     songRef: initialSongRef(),
     ingest: initialIngest(),
+    linkNote: initialLinkNote(),
+    recordSong: initialRecordSong(),
     karaoke: initialKaraoke(),
     mix: initialMix(DEFAULT_GUIDE_LEVEL),
     reference: initialReference(),

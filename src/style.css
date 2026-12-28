@@ -116,6 +116,12 @@ body {
   overflow-y: auto;
 }
 
+/* The panel scrolls as a whole. A section that scrolls by itself (the search)
+   would otherwise be the one squashed when the window is short. */
+#song-panel > * {
+  flex-shrink: 0;
+}
+
 .panel-title {
   margin: 0;
   color: var(--color-text-muted);
@@ -643,6 +649,74 @@ input[type='range'] {
   font-size: 0.85rem;
 }
 
+/* Why the last link did not load, right under its box. */
+.link-note,
+.record-song,
+.record-song-form,
+.record-song-live {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.link-note p,
+.record-song p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.link-note-text {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.link-note[data-kind='error'] .link-note-text {
+  color: var(--color-text);
+}
+
+.link-note .button-row {
+  flex-wrap: wrap;
+}
+
+/* The recorder's name box, like the link box. */
+.record-song-input-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.record-song-form select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.record-song-form input {
+  min-width: 0;
+  padding: 6px 8px;
+  background: var(--color-surface-2);
+  border: var(--border-width) solid var(--color-accent);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.record-song-form .button-row {
+  flex-wrap: wrap;
+}
+
+.record-song-note[data-kind='warn'] {
+  color: var(--color-text);
+}
+
+.record-song-held {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 /* The embed offset field, shown only while a YouTube video is the song. */
 .embed-offset {
   display: flex;
@@ -712,6 +786,29 @@ input[type='range'] {
 
 .reference-prompt .check {
   flex-basis: 100%;
+}
+
+/* Another song's melody: the picker over its buttons. */
+.reference-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.reference-pick > .field,
+.reference-pick > select,
+.reference-pick > p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.reference-pick > select {
+  min-width: 0;
+}
+
+.reference-pick > [hidden] {
+  display: none;
 }
 
 .reference-details summary {

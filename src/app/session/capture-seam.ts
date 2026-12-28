@@ -1,8 +1,10 @@
 /**
- * Test seam for recording the song's sound: `?captureFake` in the page address
- * swaps the tab share, which a headless browser cannot answer, for a stream of
- * the engine's own making, a steady tone. `?captureFake=noaudio` gives a share
- * with no sound, for the path that tells the singer to turn tab audio on.
+ * Test seam for the two recordings of a tab, the linked video's sound and
+ * "Record a song": `?captureFake` in the page address swaps the tab or screen
+ * share, which a headless browser cannot answer, for a stream of the engine's
+ * own making, a steady tone. A microphone recording is never swapped: the
+ * browser's fake device stands in for it. `?captureFake=noaudio` gives a share
+ * with no sound, for the path that tells the singer to turn the audio on.
  * Without the parameter nothing here runs and the real share is asked for.
  */
 import type { TabAudioSource } from '../../audio/tab-capture';

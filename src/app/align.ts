@@ -30,9 +30,6 @@ export function initialAlign(): AlignState {
   return { phase: 'idle', progress: 0, keyOffset: null, confidence: null, message: '' };
 }
 
-/** The line shown while the original is being prepared for the match. */
-export const PREPARING_ORIGINAL = 'Preparing the original…';
-
 /** The state after the service's alignment status, in the panel's terms. */
 export function alignStateOf(alignment: AlignmentStatus): AlignState {
   const ended: Partial<Record<AlignmentStatus['state'], AlignPhase>> = {
@@ -66,8 +63,9 @@ export function describeAlign(state: AlignState): string {
       return state.message || 'Matching this track to the originalâ€¦';
     case 'done': {
       const key = state.keyOffset === null ? '' : `, ${describeKeyOffset(state.keyOffset)}`;
-      const sure = state.confidence === null ? '' : ` (match ${Math.round(state.confidence * 100)}%)`;
-      return `Scoring against the original's melody${key}${sure}.`;
+      const sure = state.confidence === null ? '' : ` (songs match ${Math.round(state.confidence * 100)}%)`;
+      // Shown in karaoke mode too, so it speaks of the songs, not of scoring.
+      return `Using the original's melody${key}${sure}.`;
     }
     case 'refused':
       return state.message || 'The arrangement differs too much from the original.';

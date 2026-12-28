@@ -9,8 +9,9 @@
  * It also holds the rest of the card's behaviour: the prompt in learning mode,
  * the automatic setting that arms the recording without the prompt, "Not now"
  * for the session, the early end of a recording once a take ends, and scoring
- * earlier takes again when the melody or the key arrives. The words and
- * decisions are pure (src/app/song-reference.ts).
+ * earlier takes again when the melody or the key arrives. Borrowing another
+ * song's melody is its own controller (session/reference-pick.ts), which this
+ * one owns. The words and decisions are pure (src/app/song-reference.ts).
  */
 import { canStop } from '../capture';
 import { originalQueryFor } from '../learning';
@@ -18,6 +19,7 @@ import { skippedForNoVocal } from '../reference';
 import { melodySourceOf, NO_RECORDING_NOTE, offerFor, titleLooksKaraoke } from '../song-reference';
 import type { AppState } from '../state';
 import type { SessionCore } from './core';
+import { ReferencePickController } from './reference-pick';
 
 /** Said when earlier takes were scored again against the melody that came. */
 function rescoredStatus(count: number): string {
@@ -35,6 +37,8 @@ function rescoredKeyStatus(count: number): string {
 
 /** Drives the Song reference card for the song in use. */
 export class SongReferenceController {
+  /** Borrows another song's melody for the song in use. */
+  readonly pick: ReferencePickController;
   // Songs the singer said "Not now" to, by song hash, for this page's life.
   private readonly declined = new Set<string>();
   // Songs the automatic setting has already started since they loaded, so a
@@ -47,6 +51,7 @@ export class SongReferenceController {
 
   constructor(private readonly core: SessionCore) {
     core.store.subscribe((state, changed) => this.onChange(state, changed));
+    this.pick = new ReferencePickController(core, this);
   }
 
   /** Turns the automatic start on or off and remembers it. */
@@ -81,6 +86,16 @@ export class SongReferenceController {
     core.store.setStatus("Encore will record the song's sound while you sing your first take.");
   }
 
+  /** Takes back an armed recording, when what it was for has been dropped. */
+  disarm(): void {
+    this.patch({ armed: false });
+  }
+
+  /** Records whether the service holds the song in use. */
+  setHeld(held: boolean): void {
+    this.patch({ held });
+  }
+
   /** "Not now": the prompt stays away for this song until the page reloads. */
   notNow(): void {
     const hash = this.core.store.state.song?.hash;
@@ -111,7 +126,7 @@ export class SongReferenceController {
     const { store } = this.core;
     const next = { ...store.state.songRef, ...fields };
     const now = store.state.songRef;
-    if (next.armed !== now.armed || next.declined !== now.declined) {
+    if (next.armed !== now.armed || next.declined !== now.declined || next.held !== now.held) {
       store.patch({ songRef: next });
     }
   }

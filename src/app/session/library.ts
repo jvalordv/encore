@@ -50,7 +50,7 @@ export class LibraryController {
         this.entries = newestFirst(listed ?? []);
         this.publish();
         // An unreadable list says nothing about which songs are still there.
-        if (listed !== null) this.pruneExpanded();
+        if (listed !== null) this.pruneChoices();
         void this.refreshCounts();
         return backing;
       });
@@ -219,16 +219,24 @@ export class LibraryController {
       this.entries = this.entries.filter((e) => e.id !== id);
       this.set({ notice: `Removed ${entry.title}. Its takes are kept.` });
       this.publish();
-      this.pruneExpanded();
+      this.pruneChoices();
       void this.refreshService();
     });
   }
 
-  /** Forgets expanded rows of songs no longer in the Library, so they neither pile up nor travel in an export. */
-  private pruneExpanded(): void {
-    const expanded = this.core.ui.get().libraryExpanded;
-    const kept = expanded.filter((id) => this.entries.some((e) => e.id === id));
-    if (kept.length !== expanded.length) this.core.ui.set({ libraryExpanded: kept });
+  /**
+   * Forgets what was remembered about songs no longer in the Library (their
+   * open rows, and their use as another song's original), so it neither piles
+   * up nor travels in an export.
+   */
+  private pruneChoices(): void {
+    const { libraryExpanded, originals } = this.core.ui.get();
+    const ids = new Set(this.entries.map((e) => e.id));
+    // A choice that changes nothing is not written again.
+    this.core.ui.set({
+      libraryExpanded: libraryExpanded.filter((id) => ids.has(id)),
+      originals: originals.filter((choice) => ids.has(choice.original)),
+    });
   }
 
   /**

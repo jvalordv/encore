@@ -782,7 +782,10 @@ test('14. a new link or a dropped file stops a run under way: no more polling, n
   await page.waitForFunction(
     () => window.encore!.store.state.song?.name === 'song.wav' && window.encore!.store.state.clock === 'engine',
   );
-  await expect(page.getByTestId('song-reference')).toBeHidden();
+  // The service holds the file, so the card stays for the picker alone: nothing
+  // of the video's melody, steps or button is left on it.
+  await expect(page.getByTestId('reference-steps')).toBeHidden();
+  await expect(prepareButton()).toBeHidden();
   const stopped = service.count('GET', `/songs/yt-${OTHER_VIDEO}`);
   await page.waitForTimeout(2500);
   expect(service.count('GET', `/songs/yt-${OTHER_VIDEO}`)).toBe(stopped);

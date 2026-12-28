@@ -1,7 +1,9 @@
 /**
- * The song panel's Song reference card, for a YouTube song: what Encore has
- * for the song (the melody and the key, and where each came from), what that
- * means for learning mode, and the one way to get more. The one button is
+ * The song panel's Song reference card, for a YouTube song or a file the
+ * service holds: what Encore has for the song (the melody and the key, and
+ * where each came from), what that means for learning mode, and the ways to
+ * get more. One, offered for both, is a picker that borrows the melody of
+ * another song in the Library. For a YouTube song the button is
  * "Get the melody"; in learning mode, for a song with no melody, the card
  * opens with a prompt in its place ("Get the melody so learning mode can
  * score you?", Not now, and "Do this for every song", which is the Settings
@@ -11,6 +13,8 @@
  * panel only draws it and calls the Session's intents.
  */
 import { originalQueryFor } from '../learning';
+import { FORGET_LABEL, PICK_HELP, PICK_PLACEHOLDER, USE_LABEL } from '../reference-pick';
+import type { PickerView } from '../reference-pick';
 import type { Session } from '../session';
 import {
   EVERY_SONG_LABEL,
@@ -28,7 +32,14 @@ export interface SongReferencePanelDeps {
   store: StateStore;
   session: Pick<
     Session,
-    'getMelody' | 'declineReference' | 'setAutoReference' | 'stopCapture' | 'captureSupported' | 'settings'
+    | 'getMelody'
+    | 'declineReference'
+    | 'setAutoReference'
+    | 'stopCapture'
+    | 'captureSupported'
+    | 'settings'
+    | 'useAsOriginal'
+    | 'forgetOriginal'
   >;
 }
 
@@ -45,6 +56,9 @@ const WATCHED: ReadonlyArray<keyof AppState> = [
   'takes',
   'song',
   'pickedResult',
+  'library',
+  'ui',
+  'karaoke',
 ];
 
 /** Builds the card into `host`; the returned function takes it down. */
@@ -121,13 +135,77 @@ export const mountSongReferencePanel: MountPanel<SongReferencePanelDeps> = (host
   note.setAttribute('aria-live', 'polite');
   const hint = make('p', 'reference-hint', 'song-meta');
 
-  host.append(title, facts, prompt, get, stop, steps, note, hint);
+  // Borrowing another song's melody.
+  const pick = make('div', 'reference-pick', 'reference-pick');
+  const pickLabel = doc.createElement('label');
+  pickLabel.className = 'field';
+  pickLabel.htmlFor = 'reference-original';
+  const original = make('select', 'reference-original');
+  original.id = 'reference-original';
+  original.dataset.help = PICK_HELP;
+  const use = button('reference-use', USE_LABEL, () => {
+    if (original.value !== '') void session.useAsOriginal(original.value);
+  });
+  use.dataset.help = PICK_HELP;
+  // The button goes away with the choice, so the focus is put somewhere first.
+  const forget = button('reference-forget', FORGET_LABEL, () => {
+    original.focus();
+    session.forgetOriginal();
+  });
+  const none = make('p', 'reference-no-originals', 'song-meta');
+  const pickNote = make('p', 'reference-pick-note', 'song-meta');
+  pickNote.setAttribute('role', 'status');
+  pick.append(pickLabel, original, use, forget, none, pickNote);
+
+  host.append(title, facts, prompt, get, stop, steps, note, hint, pick);
 
   const setText = (el: HTMLElement, text: string): void => {
     if (el.textContent !== text) el.textContent = text;
   };
   let stepsSignature = '';
   let promptShown = false;
+
+  let inUse: readonly string[] = [];
+  let optionsSignature = '';
+  let shownChoice = '';
+  const syncUse = (): void => {
+    use.disabled = original.value === '' || inUse.includes(original.value);
+  };
+  original.addEventListener('change', syncUse);
+  cleanups.push(() => original.removeEventListener('change', syncUse));
+
+  function renderPicker(view: PickerView): void {
+    setText(pickLabel, view.label);
+    const signature = view.options.map((o) => `${o.id}\n${o.title}`).join('\n');
+    const rebuilt = signature !== optionsSignature || original.options.length === 0;
+    // What the singer has picked and not yet used survives a redraw.
+    const held = original.value;
+    if (rebuilt) {
+      optionsSignature = signature;
+      original.replaceChildren(
+        ...[{ id: '', title: PICK_PLACEHOLDER }, ...view.options].map(({ id, title: text }) => {
+          const option = doc.createElement('option');
+          option.value = id;
+          option.textContent = text;
+          return option;
+        }),
+      );
+    }
+    if (view.chosen !== shownChoice) original.value = view.chosen;
+    else if (rebuilt) original.value = view.options.some((o) => o.id === held) ? held : view.chosen;
+    shownChoice = view.chosen;
+    inUse = view.inUse;
+    syncUse();
+    const empty = view.empty !== '';
+    pickLabel.hidden = empty;
+    original.hidden = empty;
+    use.hidden = empty;
+    forget.hidden = !view.forget;
+    setText(none, view.empty);
+    none.hidden = !empty;
+    setText(pickNote, view.note);
+    pickNote.hidden = view.note === '';
+  }
 
   function render(state: AppState): void {
     const query = originalQueryFor(state);
@@ -143,6 +221,10 @@ export const mountSongReferencePanel: MountPanel<SongReferencePanelDeps> = (host
       titleKaraoke: titleLooksKaraoke(query.title, query.channel),
       takes: state.takes,
       captureSupported: session.captureSupported,
+      songId: state.song?.hash ?? null,
+      library: state.library.entries,
+      originals: state.ui.originals,
+      karaoke: state.karaoke,
     });
     host.hidden = !view.visible;
     host.dataset.phase = state.prepare.phase;
@@ -185,6 +267,7 @@ export const mountSongReferencePanel: MountPanel<SongReferencePanelDeps> = (host
     note.hidden = view.note === '';
     setText(hint, view.hint);
     hint.hidden = view.hint === '';
+    renderPicker(view.picker);
   }
 
   cleanups.push(

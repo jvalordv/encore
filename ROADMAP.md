@@ -24,7 +24,16 @@ webcam or USB mic.
 
 ## Current state
 
-- **Last done (2026-11-09): W12, the owner's answers to the W10 and W11
+- **Last done (2026-12-28): W13, record any song and use it as a
+  reference.** Link problems are said under the link box, and a video its
+  owner blocks outside YouTube offers Open on YouTube and Record it.
+  "Record a song" records another tab, the computer's sound, or a
+  microphone or line input into the Library, with or without the service.
+  The Song reference card borrows the melody of any Library song that has
+  one. **Next:** the owner tries it in Chrome (the desktop app's browser
+  pane blocks the microphone) with a real tab share, then the W8 to W12
+  list; then W7.
+- **Earlier (2026-11-09): W12, the owner's answers to the W10 and W11
   questions.** Library Replay of another song's take now opens that song
   (drawer left up) and plays the take; every panel choice (Library list, All
   singers, open rows, Takes filter, Progress picker, search key box, Mic
@@ -1648,6 +1657,38 @@ Tracks inside a wave share no files and may run in parallel.
     refuses it, and with the service away it is only added to the Library.
   - Follow-up: the Mix choice could be remembered as a default if the owner
     wants it; today it is per song.
+- [x] **W13: Record any song, and use it as a reference** (owner,
+  2026-12-27: a link "did not load. Allow for me to record different
+  songs and import them for references"). The link was a video whose
+  owner blocks playing it outside YouTube; Load worked, but the reason
+  showed only in the status line.
+  - W13a: link problems are said under the link box; a blocked video
+    offers Open on YouTube and Record it; "Record a song" records
+    another tab's sound into the Library, where it is analysed like a
+    dropped file, without replacing the song in use.
+  - W13b: the Song reference card picks any Library song with a melody
+    as the reference for the song in use (WL3b's alignment, which no
+    button reached since W10). For a karaoke video the first take records
+    the track, then the match runs by itself.
+  - W13c (owner, 2026-12-27: "also build in a straight recorder so we can
+    build off that if we have no other options"): W13a's recorder gets a
+    choice of source: another tab, the whole computer's sound, or a
+    microphone or line input picked from the list, recorded plain (no echo
+    cancelling, noise suppression or gain control). Same save, Library and
+    analysis path. It works with the service down: the recording is held
+    with Save WAV and Try again.
+  - Also: the search box is no longer squashed to a sliver when the
+    window is short.
+  - Checked against the real service with a made-up song: a karaoke cut
+    two semitones higher, starting 1.5 s later, got as many notes (55) as
+    the original's own reading, with the same few mistakes (4 octave
+    slips and one wrong note) and onsets about 35 ms out at the median
+    against 20 ms. The synthetic voice, not the match, limits both.
+  - Follow-ups: a real tab share, system audio, a line input and an
+    unplugged device are the owner's to try; takes scored against one
+    original are not scored again after switching to another; a recording
+    not yet saved lives only in the page (it warns before closing); the
+    panel shows a sideways scroll bar at its default width.
 - [ ] **W7: Owner test and one bug sweep.** The owner runs the full list:
   solo with a file, a link, a prepared link; learning mode; duet on one
   mic and on two; speakers and headphones. Then one reviewer reads
@@ -1786,7 +1827,8 @@ were.
 | W10 Intake + Library takes (measured, 2 lanes) | 1 | 1.42 M | 20 min |
 | W11 Quieter, resizable left panel (measured, worktree) | 0.6 | 0.61 M | 10 min |
 | W12 Replay opens its song, choices kept, export complete (measured, worktree) | 0.7 | 0.63 M | 15 min |
-| **Total** | **about 16 (15-19)** | **about 11.5 M** | **about 5 h** |
+| W13 Record any song, use it as a reference (measured, 2 lanes then 1) | 1 | 1.33 M | 20 min |
+| **Total** | **about 17 (16-20)** | **about 12.8 M** | **about 5 h** |
 
 The full plan this replaces was about 126 hours and 60 M tokens. The
 orchestrator's own reading adds about 100 to 200 thousand tokens per wave

@@ -259,6 +259,7 @@ function makeController() {
     parts: { engine },
     current: { serviceUrl: 'http://x' },
     prepare: { prepare: vi.fn(async () => undefined) },
+    recordSong: { busy: false },
   };
   const controller = new CaptureController(core as never);
   // The seam is mocked away, so hand the controller the fake share directly.

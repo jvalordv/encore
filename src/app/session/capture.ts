@@ -17,6 +17,7 @@ import { isAbortError, ServiceClient } from '../../service/client';
 import { captureReducer, initialCapture, isCapturing } from '../capture';
 import type { CaptureEvent, CapturePhase } from '../capture';
 import { describeServiceError } from '../prepare';
+import { RECORDING_SONG_BUSY } from '../record-song';
 import { fakeCaptureSource } from './capture-seam';
 import type { SessionCore } from './core';
 import { messageOf } from './helpers';
@@ -71,6 +72,10 @@ export class CaptureController {
     if (phase !== 'ready' && phase !== 'failed') return;
     if (store.state.recording) {
       store.setStatus('Stop the recording before capturing the video.', 'warn');
+      return;
+    }
+    if (this.core.recordSong.busy) {
+      store.setStatus(RECORDING_SONG_BUSY, 'warn');
       return;
     }
     const run: Run = {

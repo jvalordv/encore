@@ -34,6 +34,7 @@ import { MixController } from './mix';
 import { PlaybackController } from './playback';
 import { ProfilesController } from './profiles';
 import { PrepareController } from './prepare';
+import { RecordSongController } from './record-song';
 import { ScoringController } from './scoring';
 import { SearchController } from './search';
 import { SettingsController } from './settings';
@@ -101,6 +102,7 @@ export class SessionCore {
   readonly search: SearchController;
   readonly library: LibraryController;
   readonly ingest: IngestController;
+  readonly recordSong: RecordSongController;
   readonly settings: SettingsController;
   readonly ui: UiChoicesController;
   readonly duet: DuetController;
@@ -140,6 +142,7 @@ export class SessionCore {
     this.search = new SearchController(this, init.search);
     this.library = new LibraryController(this, init.library ?? Promise.resolve(memoryLibraryStore()));
     this.ingest = new IngestController(this);
+    this.recordSong = new RecordSongController(this);
     this.settings = new SettingsController(this);
     this.duet = new DuetController(this, init.secondParts);
     this.profiles = new ProfilesController(this);

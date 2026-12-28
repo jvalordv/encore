@@ -6,7 +6,8 @@
  * the lane, and the status line's word on ads. Each song that loads, a file,
  * a stored upload or a link, is noted in the Library, and a song's end is
  * passed to it for the favorites playlist. Exactly one transport is
- * active; a load that fails leaves the song in use as it was.
+ * active; a load that fails leaves the song in use as it was. A link's progress
+ * and refusal are also written for the line under the link box (link-note.ts).
  */
 import type { Player, SongInfo } from '../../audio/player';
 import { isRunning } from '../../audio/transport';
@@ -14,13 +15,15 @@ import type { TrackInfo, Transport, TransportEvent, TransportState } from '../..
 import { loadYouTubeApi } from '../../audio/youtube-api';
 import type { YouTubeApi } from '../../audio/youtube-api';
 import { checkEmbeddable, describeVerdict } from '../../audio/youtube-oembed';
-import { EmbedClosedError, YouTubeTransport } from '../../audio/youtube-transport';
+import { describeYouTubeError, EmbedClosedError, YouTubeTransport } from '../../audio/youtube-transport';
 import type { EmbedHost } from '../../audio/youtube-transport';
 import { parseYouTubeUrl } from '../../audio/youtube-url';
 import { ServiceClient } from '../../service/client';
 import type { SongStatus } from '../../service/types';
 import { AUDIO_EXTENSION } from '../ingest';
 import { youtubeSongId } from '../library';
+import { describeBadLink, initialLinkNote } from '../link-note';
+import type { LinkNote } from '../link-note';
 import { describeServiceError } from '../prepare';
 import { describeLoadFailure, formatClock } from '../state';
 import type { SessionCore } from './core';
@@ -38,6 +41,10 @@ const TRANSPORT_EVENTS: readonly TransportEvent[] = [
 ];
 /** Said while an advertisement is in the video player. */
 const AD_STATUS = 'An ad is playing in the video. Nothing is drawn or recorded until it ends.';
+/** The reason under the link box; the status line's longer one adds advice. */
+const BLOCKED_REASON = 'The owner of that video blocks playing it outside YouTube.';
+/** The player's codes for a video it may not play here. */
+const BLOCKED_CODES = [101, 150];
 /** The same, shorter, across the pitch lane. */
 const AD_LANE_NOTICE = 'Ad playing: pitch is paused';
 
@@ -133,6 +140,7 @@ export class SongController {
     // A link still loading is overtaken by this file, whatever comes of it, and
     // so is a preparation under way: both would race this load for the player.
     this.discardLoadingEmbed();
+    if (store.state.linkNote.phase === 'loading') this.clearLinkNote();
     this.core.prepare.cancelAttempt();
     this.core.capture.cancel();
     if (store.state.recording) await takes.finishRecording();
@@ -155,6 +163,7 @@ export class SongController {
     takes.endReplay();
     this.core.lane?.clearFrames();
     // The file plays as it is; its karaoke track is made in the background.
+    this.clearLinkNote();
     begin();
     this.core.library.noteLoaded({
       id: info.hash,
@@ -181,17 +190,33 @@ export class SongController {
   async loadLink(text: string): Promise<void> {
     const { parts, store, takes, prepare } = this.core;
     if (!parts) return;
+    const note: LinkNote = { ...initialLinkNote(), text: text.trim() };
     const link = parseYouTubeUrl(text);
     if (!link) {
-      store.setStatus('That does not look like a YouTube link.', 'warn');
+      const reason = describeBadLink(text);
+      store.patch({ linkNote: { ...note, phase: 'failed', reason } });
+      store.setStatus(reason, 'warn');
       return;
     }
     const host = this.embedHost;
     if (!host) {
-      store.setStatus('This page has no place to show the YouTube player.', 'error');
+      const reason = 'This page has no place to show the YouTube player.';
+      store.patch({ linkNote: { ...note, phase: 'failed', reason } });
+      store.setStatus(reason, 'error');
       return;
     }
+    // Written before the first wait, so a paste into the box finds it there.
+    store.patch({ linkNote: { ...note, phase: 'loading' } });
     const token = ++this.loadToken;
+    // `blocked` offers the ways on beside the box; `short` replaces a reason
+    // too long to sit there.
+    const refused = (error: unknown, blocked = false, short?: string): void => {
+      if (token !== this.loadToken) return;
+      const reason = short ?? messageOf(error);
+      const blockedId = blocked ? link.videoId : null;
+      store.patch({ linkNote: { ...note, phase: 'failed', reason, blockedId } });
+      this.reportLoadFailure(token, error);
+    };
     // A link still loading is overtaken by this one, and so is a preparation
     // of the video in use: if this load fails that video stays, unprepared.
     this.discardLoadingEmbed();
@@ -206,16 +231,18 @@ export class SongController {
       (value) => ({ value }),
       (error: unknown) => ({ error }),
     );
-    const refusal = describeVerdict(await checkEmbeddable(link.videoId));
+    const verdict = await checkEmbeddable(link.videoId);
+    const refusal = describeVerdict(verdict);
     if (token !== this.loadToken) return;
     if (refusal !== null) {
-      this.reportLoadFailure(token, new Error(refusal));
+      const blocked = verdict === 'blocked';
+      refused(new Error(refusal), blocked, blocked ? BLOCKED_REASON : undefined);
       return;
     }
     const loaded = await apiLoad;
     if (token !== this.loadToken) return;
     if ('error' in loaded) {
-      this.reportLoadFailure(token, loaded.error);
+      refused(loaded.error);
       return;
     }
     const api: YouTubeApi = loaded.value;
@@ -238,7 +265,7 @@ export class SongController {
       // A newer load closed this player; it has already taken over.
       if (error instanceof EmbedClosedError) return;
       this.discardLoadingEmbed(transport);
-      this.reportLoadFailure(token, error);
+      refused(error, BLOCKED_CODES.some((code) => messageOf(error) === describeYouTubeError(code)));
       return;
     }
     if (token !== this.loadToken || this.loadingEmbed !== transport) {
@@ -258,6 +285,7 @@ export class SongController {
     prepare.endPrepared();
     // The stems and melody of the song it replaces are no longer its own.
     this.core.stems.reset();
+    this.clearLinkNote();
     store.patch({ embed: { videoId: link.videoId } });
     this.activate(transport);
     previous?.destroy();
@@ -281,6 +309,12 @@ export class SongController {
     // if the person has turned the automatic setting on, or presses Prepare.
     void prepare.probeService(transport);
     await takes.refreshTakes();
+  }
+
+  /** Takes away the line under the link box. */
+  clearLinkNote(): void {
+    const { store } = this.core;
+    if (store.state.linkNote.phase !== 'idle') store.patch({ linkNote: initialLinkNote() });
   }
 
   /** Follows a transport's events; only the active transport's are acted on. */

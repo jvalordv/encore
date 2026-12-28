@@ -264,17 +264,18 @@ export interface Harness {
 
 /**
  * Builds a SessionCore over fake parts; `saved` seeds the settings store and
- * `search` replaces what the song search reaches out with.
+ * `search` replaces what the song search reaches out with, and a shared
+ * `settingsStore` and `libraryStore` stand for a reload of the same browser.
  */
 export function makeHarness(
   saved?: Record<string, unknown>,
   search?: SearchOptions,
   settingsStore: KeyValueStore = memoryStore(),
+  libraryStore: LibraryStore = memoryLibraryStore(),
 ): Harness {
   if (saved) settingsStore.set('settings', JSON.stringify(saved));
   const store = new StateStore();
   const takeStore = memoryTakeStore();
-  const libraryStore = memoryLibraryStore();
   const engine = new FakeEngine();
   const player = new FakePlayer();
   const mic = new FakeMic();

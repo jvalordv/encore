@@ -12,6 +12,7 @@ import type { ClockKind, TrackInfo, Transport } from '../../audio/transport';
 import { decodeWav, encodeWavBlob, songTimeOfSample } from '../../audio/wav';
 import { framesFor } from '../../duet/split';
 import type { DuetCapture } from '../../duet/take';
+import { RECORDING_SONG_BUSY } from '../record-song';
 import { formatClock } from '../state';
 import { captureMicSettings, takeExportJson, takeFileName } from '../take-export';
 import type { TakeFileKind } from '../take-export';
@@ -112,6 +113,10 @@ export class TakeController {
   async toggleRecord(): Promise<void> {
     if (this.core.micCheck.active) {
       this.core.store.setStatus('The Mic check is running. Press Cancel in its panel to stop it.', 'warn');
+      return;
+    }
+    if (!this.core.store.state.recording && this.core.recordSong.busy) {
+      this.core.store.setStatus(RECORDING_SONG_BUSY, 'warn');
       return;
     }
     if (this.core.store.state.recording) {
