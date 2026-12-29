@@ -24,7 +24,15 @@ webcam or USB mic.
 
 ## Current state
 
-- **Last done (2026-12-28): W13, record any song and use it as a
+- **Last done (2026-12-28): W14, stars only where the measure can be
+  missed.** A Strict take on a song with no melody and no usable key is
+  judged against the nearest semitone, which no pitch is more than 50 c
+  from, so it scored 100 % and three stars however it was sung. Such a
+  take now has no stars and no personal best, and its card says why; older
+  takes follow, so some song totals drop. The card and Progress no longer
+  show that constant "within 50 c" share. **Next:** the owner answers the
+  question under W14 (stars on minor keys); then the W13 list; then W7.
+- **Earlier (2026-12-28): W13, record any song and use it as a
   reference.** Link problems are said under the link box, and a video its
   owner blocks outside YouTube offers Open on YouTube and Record it.
   "Record a song" records another tab, the computer's sound, or a
@@ -1689,6 +1697,37 @@ Tracks inside a wave share no files and may run in parallel.
     original are not scored again after switching to another; a recording
     not yet saved lives only in the page (it warns before closing); the
     panel shows a sideways scroll bar at its default width.
+- [x] **W14: Stars only where the measure can be missed** (owner,
+  2026-12-28: "Fix the stars"). Found while studying the owner's phone
+  and PC recordings of 2026-12-27. `starMeasure` gives no measure for a
+  Strict no-melody take judged against the nearest semitone
+  (`starsWithheld`); the report card says why; the voice section and
+  Progress leave the constant within-50 c share out; the two fallback
+  lines say what is true (the song's key was missing or unclear for some
+  notes). Stars are computed from the stored report, so old takes follow.
+  - Open question for the owner: on a minor key the code counts 9 of 12
+    semitones as in the key, so random notes score 75 %, exactly the
+    two-star cut (58 % on a major key, just under one star). The same
+    holds for Open's in-key share, and a key estimated from the singer's
+    own notes is not a neutral yardstick either. Should stars count only
+    what is above chance?
+  - Follow-ups: `referenceFor` (src/analysis/voice.ts) drops the song's
+    key for the whole take when one judged note sits in an unclear
+    stretch; it could use the key note by note. The saved card (.png) and
+    the Library take row show no stars for such a take without the
+    reason.
+  - Checks: 2658 unit and 161 browser tests pass. On the first browser
+    run one W13 test failed for timing (e2e/record-song.spec.ts:66 waits
+    for the clock to read exactly 0:01 and missed it on a throttled PC);
+    it and the test after it passed when run again. It should wait for
+    "at least a second" instead.
+  - From the same study (nothing built): the live tracker found 26 % of
+    sung moments on a phone recording of the room, 36 % behind a 200 Hz
+    high-pass; no default changes before one take each in Encore's own
+    speakers mode and with headphones. A phone recording could come in as
+    a take if it is separated first and then aligned (34 of 35 right
+    excerpts accepted, 0 of 339 from the wrong song; not tried against a
+    clean track).
 - [ ] **W7: Owner test and one bug sweep.** The owner runs the full list:
   solo with a file, a link, a prepared link; learning mode; duet on one
   mic and on two; speakers and headphones. Then one reviewer reads
@@ -1797,6 +1836,11 @@ may cost less. W0b tried that: two parallel workers (0.11 M and
 for 0.42 M and about 0.6 hours. That is half of W0 for a similar size,
 so small fixes go to a fresh agent from now on. The rest are left as they
 were.
+
+W14 (2026-12-28, a bug fix with a file:line brief): one builder and one
+reviewer, no fix round, about a quarter of an hour of agent time; the
+orchestrator applied the one wording nit. The checks ran one at a time on
+two cores because of the PC's heat limit, which is what took the time.
 
 | Wave | Agent hours | Subagent tokens | Owner |
 |---|---|---|---|

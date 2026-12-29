@@ -10,9 +10,10 @@
  * free phrases) adds the freestyle block: the share on the melody, the share of
  * free notes in the song's key, and each note off key with a Jump. On a karaoke
  * track Strict has no melody to compare with and offers Switch to Open, which
- * scores the track on the song's key. The card also shows the song's stars,
- * a flourish with one line when the take beat the song's best (src/app/fun.ts),
- * and Save card (.png). Every card ends with "Your voice"
+ * scores the track on the song's key. The card also shows the song's stars
+ * (or why a take has none), a flourish with one line when the take beat the
+ * song's best (src/app/fun.ts), and Save card (.png). Every card ends with
+ * "Your voice"
  * (voice-block.ts), which stands alone when there is no melody. Drawn from the state through `karaokeTrackNotice` and
  * `openReport` (src/app/learning.ts), which answer nothing in karaoke mode, so
  * this panel is then hidden.
@@ -30,7 +31,7 @@ import { cardContentOf } from '../card-content';
 import { CARD_FAILED, drawCard, renderCardPng } from '../card-image';
 import { cardFileName, localDateString } from '../card-layout';
 import { downloadBlob } from '../download';
-import { activeSkin, personalBestText, starGlyphs, starsLineFor } from '../fun';
+import { activeSkin, noStarsLine, personalBestText, starGlyphs, starsLineFor } from '../fun';
 import { karaokeTrackNotice, openReports, openSwitchOffer, ORIGINAL_HOW, originalQueryFor } from '../learning';
 import { takesOfCardSinger } from '../profiles';
 import { describeReport, jumpTarget } from '../report';
@@ -201,6 +202,8 @@ export const mountReportPanel: MountPanel<ReportPanelDeps> = (host, { store, ses
       row.dataset.stars = String(stars);
       root.append(row);
     }
+    const noStars = noStarsLine(report);
+    if (noStars) root.append(el('p', 'report-no-stars', 'song-meta', noStars));
     if (bestLine) root.append(el('p', 'report-pb', 'report-pb', bestLine));
     if (view.melodyShare) root.append(el('p', 'report-melody-share', 'report-line', view.melodyShare));
     if (view.coverage) root.append(el('p', 'report-coverage', 'song-meta', view.coverage));

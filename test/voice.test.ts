@@ -95,6 +95,17 @@ describe('measureVoice: intonation and the key', () => {
     expect(measureVoice(take([[60.3, 0.6]], 0.1), unclear).reference).toBe('chromatic');
   });
 
+  it('cannot miss 50 c against the nearest semitone, however far off the singing', () => {
+    // Two pitch classes are too few to estimate a key from. This is why such
+    // a take earns no stars (src/analysis/stars.ts).
+    for (const cents of [0, 20, 49, 50, 70, 99]) {
+      const v = measureVoice(take([[60, 0.6], [61, 0.6]], 0.12, cents), null);
+      expect(v.reference).toBe('chromatic');
+      expect(v.summary.judged).toBe(2);
+      expect(v.summary.within50).toBe(1);
+    }
+  });
+
   it('gives an empty section for no singing', () => {
     const v = measureVoice([], null);
     expect(v.notes).toEqual([]);

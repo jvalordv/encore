@@ -7,7 +7,7 @@
  */
 import type { PersonalBest } from '../analysis/stars';
 import type { TakeReport } from '../analysis/score';
-import { STAR_MEASURE_LABELS, starMeasure, takeStars } from '../analysis/stars';
+import { STAR_MEASURE_LABELS, starMeasure, starsWithheld, takeStars } from '../analysis/stars';
 import { streakLabel, streakOf } from '../analysis/streak';
 import { copyFor, DEFAULT_SKIN, findSkin } from '../skins';
 import type { Skin } from '../skins/types';
@@ -37,6 +37,13 @@ export function starsLineFor(report: TakeReport, skin: Skin): string {
   const text = starsText(takeStars(report), skin);
   if (m === null || text === '') return '';
   return `${text} (${STAR_MEASURE_LABELS[m.id]} ${Math.round(m.value * 100)}%)`;
+}
+
+/** Why a take has no stars, where the singer would expect some; else ''. */
+export function noStarsLine(report: TakeReport): string {
+  return starsWithheld(report)
+    ? 'No stars for this take: with no clear key, every note counts as within 50 c of some semitone.'
+    : '';
 }
 
 /** Filled and empty star glyphs for a row, for example "★★☆". */

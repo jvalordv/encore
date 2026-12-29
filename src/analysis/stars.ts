@@ -5,7 +5,9 @@
  *
  * - Strict with a melody: the in-tune share (notes within 50 c).
  * - No melody, Strict: the share of notes within 50 c of their tone (the
- *   voice section's measure against the key or the nearest semitone).
+ *   voice section's measure against the song's or an estimated key). With
+ *   neither, notes are judged against the nearest semitone, which no pitch is
+ *   more than 50 c from, so such a take has no measure and no stars.
  * - Open: the share of sung notes that were on the melody or, off it, in the
  *   song's key; with no melody that is the in-key share alone.
  *
@@ -59,7 +61,19 @@ function keyShare(report: TakeReport): number | null {
   return judged > 0 ? f.inKey / judged : null;
 }
 
-/** The take's primary measure; null when it has nothing to star on. */
+/**
+ * Whether a take had notes judged but earns no stars: Strict with no melody,
+ * measured against the nearest semitone, where the share cannot be missed.
+ */
+export function starsWithheld(report: TakeReport): boolean {
+  if (report.style === 'open' || report.noMelody !== true) return false;
+  return report.voice?.reference === 'chromatic' && report.voice.summary.within50 !== null;
+}
+
+/**
+ * The take's primary measure; null when it has nothing to star on, which
+ * includes a take whose stars are withheld (starsWithheld).
+ */
 export function starMeasure(report: TakeReport): StarMeasure | null {
   if (report.style === 'open') {
     const onMelody = report.noMelody === true ? null : (report.melodyShare ?? null);
@@ -68,6 +82,7 @@ export function starMeasure(report: TakeReport): StarMeasure | null {
     return value === null ? null : { id: 'keyFit', value };
   }
   if (report.noMelody === true) {
+    if (starsWithheld(report)) return null;
     const within50 = report.voice?.summary.within50 ?? null;
     return within50 === null ? null : { id: 'within50', value: within50 };
   }

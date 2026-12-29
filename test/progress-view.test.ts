@@ -109,9 +109,12 @@ describe('references in rows', () => {
     for (const id of ['within25', 'within50', 'bias']) {
       expect(rows.find((r) => r.key === id)).toBeUndefined();
       expect(rows.find((r) => r.key === `${id}-song_key`)?.takes).toBe(2);
-      expect(rows.find((r) => r.key === `${id}-chromatic`)?.takes).toBe(1);
       expect(rows.find((r) => r.key === `${id}-estimated_key`)).toBeUndefined();
     }
+    expect(rows.find((r) => r.key === 'within25-chromatic')?.takes).toBe(1);
+    expect(rows.find((r) => r.key === 'bias-chromatic')?.takes).toBe(1);
+    // Always 100 % against a semitone, so there is no such row.
+    expect(rows.find((r) => r.key === 'within50-chromatic')).toBeUndefined();
     expect(rows.find((r) => r.key === 'bias-song_key')?.qualifier).toBe("against the song's key");
     // Held-note steadiness-type measures stay one series (range here).
     expect(rows.find((r) => r.key === 'rangeWidth')?.takes).toBe(3);

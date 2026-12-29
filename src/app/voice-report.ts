@@ -59,10 +59,11 @@ function basisLine(voice: VoiceReport): string {
     case 'estimated_key':
       return (
         `Judged against the nearest note of ${voice.keyName ?? 'a key'}, a key estimated from your own notes ` +
-        `(fit ${percent(voice.keyConfidence ?? 0)}) at A = 440 Hz; the song's key was not available.`
+        `(fit ${percent(voice.keyConfidence ?? 0)}) at A = 440 Hz; the song's key was missing or unclear for ` +
+        'some of your notes.'
       );
     case 'chromatic':
-      return 'No clear key in what you sang, so each note is judged against the nearest semitone at A = 440 Hz.';
+      return "The song's key was missing or unclear for some of your notes and your singing did not point to one, so each note is judged against the nearest semitone at A = 440 Hz.";
   }
 }
 
@@ -105,11 +106,13 @@ export function describeVoice(voice: VoiceReport, lyrics?: readonly LyricLine[])
     Math.abs(bias) < 5 ? 'centred on the notes' : `a median ${Math.round(Math.abs(bias))} c ${whichWay(bias, 'sharp', 'flat')}`;
   const scoop = s.scoopCents;
   const drift = s.driftCps;
+  // No pitch is more than 50 c from its nearest semitone: against that
+  // yardstick the share is always 100 % and says nothing.
+  const within50 = voice.reference === 'chromatic' ? '' : ` and ${percent(s.within50 ?? 0)} within 50 c`;
   return {
     basis: basisLine(voice),
     intonation:
-      `Intonation: ${percent(s.within25 ?? 0)} of ${s.judged} notes within 25 c and ` +
-      `${percent(s.within50 ?? 0)} within 50 c; ${biasText}.`,
+      `Intonation: ${percent(s.within25 ?? 0)} of ${s.judged} notes within 25 c${within50}; ${biasText}.`,
     stability:
       s.stabilityCents === null
         ? `Held notes: none over ${HELD_MS} ms to measure.`

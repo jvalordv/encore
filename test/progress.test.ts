@@ -194,6 +194,19 @@ describe('references', () => {
   });
 });
 
+describe('within 50 c', () => {
+  it('is not a number against the nearest semitone, where it is always 100 %', () => {
+    const voiced = (reference: VoiceReference): TakeReport =>
+      report({ voice: { reference, summary: { within25: 0.5, within50: 1, biasCents: 3 } } as TakeReport['voice'] });
+    const chromatic = takePoint(take('c', day(1), voiced('chromatic')));
+    expect(chromatic?.values.within50).toBeNull();
+    expect(chromatic?.values.within25).toBe(0.5);
+    expect(chromatic?.values.bias).toBe(3);
+    expect(takePoint(take('s', day(1), voiced('song_key')))?.values.within50).toBe(1);
+    expect(takePoint(take('e', day(1), voiced('estimated_key')))?.values.within50).toBe(1);
+  });
+});
+
 describe('songs', () => {
   it('lists songs most recent first and filters points by song', () => {
     const p = takePoints([

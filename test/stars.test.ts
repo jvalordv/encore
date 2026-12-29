@@ -5,7 +5,16 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { TakeReport } from '../src/analysis/score';
-import { bestStars, personalBest, songStarsBySong, starMeasure, starsBySong, starsFor, takeStars } from '../src/analysis/stars';
+import {
+  bestStars,
+  personalBest,
+  songStarsBySong,
+  starMeasure,
+  starsBySong,
+  starsFor,
+  starsWithheld,
+  takeStars,
+} from '../src/analysis/stars';
 import type { StarTake } from '../src/analysis/stars';
 
 function report(over: Partial<TakeReport> = {}): TakeReport {
@@ -32,6 +41,10 @@ const freestyle = (inKey: number, offKey: number) => ({
   keyStatus: 'clear' as const,
 });
 
+/** A Strict no-melody report measured against `reference`. */
+const voiceOnly = (reference: 'song_key' | 'estimated_key' | 'chromatic', within50: number | null): TakeReport =>
+  report({ noMelody: true, inTuneRate: null, voice: { reference, summary: { within50 } } as TakeReport['voice'] });
+
 const take = (id: string, at: number, r: TakeReport | undefined, extra: Partial<StarTake> = {}): StarTake => ({
   id,
   songHash: 'h1',
@@ -54,9 +67,22 @@ describe('starMeasure', () => {
   });
 
   it('uses the within-50-cents share when there is no melody', () => {
-    const voice = { reference: 'chromatic', summary: { within50: 0.92 } } as TakeReport['voice'];
-    expect(starMeasure(report({ noMelody: true, inTuneRate: null, voice }))).toEqual({ id: 'within50', value: 0.92 });
+    expect(starMeasure(voiceOnly('song_key', 0.92))).toEqual({ id: 'within50', value: 0.92 });
+    expect(starMeasure(voiceOnly('estimated_key', 0.7))).toEqual({ id: 'within50', value: 0.7 });
     expect(starMeasure(report({ noMelody: true, inTuneRate: null }))).toBeNull();
+  });
+
+  it('gives no measure against the nearest semitone, where 50 c cannot be missed', () => {
+    const chromatic = voiceOnly('chromatic', 1);
+    expect(starMeasure(chromatic)).toBeNull();
+    expect(takeStars(chromatic)).toBe(0);
+    expect(starsWithheld(chromatic)).toBe(true);
+    // Nothing is withheld where there was nothing to judge, a key to judge
+    // against, a melody, or Open's own measure.
+    expect(starsWithheld(voiceOnly('chromatic', null))).toBe(false);
+    expect(starsWithheld(voiceOnly('estimated_key', 1))).toBe(false);
+    expect(starsWithheld(report({ voice: chromatic.voice }))).toBe(false);
+    expect(starsWithheld({ ...chromatic, style: 'open' })).toBe(false);
   });
 
   it('uses on-melody plus in-key for Open, and the key share alone with no melody', () => {
@@ -115,6 +141,27 @@ describe('personalBest', () => {
     const a = take('a', 1, report({ inTuneRate: 0.6 }));
     const b = take('b', 2, report({ inTuneRate: 0.9 }));
     expect(personalBest(a, [a, b])).toBeNull();
+  });
+});
+
+describe('takes judged against the nearest semitone', () => {
+  const chromatic = take('c', 3, voiceOnly('chromatic', 1));
+
+  it('add no song stars and do not choose the song measure', () => {
+    expect(songStarsBySong([chromatic])).toEqual({});
+    expect(starsBySong([chromatic])).toEqual({});
+    const keyed = take('k', 1, voiceOnly('estimated_key', 0.65));
+    expect(songStarsBySong([keyed, chromatic]).h1).toEqual({ stars: 1, measure: 'within50' });
+    const strict = take('s', 2, report({ inTuneRate: 0.8 }));
+    expect(songStarsBySong([strict, chromatic]).h1).toEqual({ stars: 2, measure: 'inTune' });
+  });
+
+  it('are never a personal best nor an earlier best to beat', () => {
+    const keyed = take('k', 1, voiceOnly('estimated_key', 0.65));
+    expect(personalBest(chromatic, [keyed, chromatic])).toBeNull();
+    const later = take('l', 4, voiceOnly('estimated_key', 0.8));
+    expect(personalBest(later, [chromatic, later])).toBeNull();
+    expect(personalBest(later, [keyed, chromatic, later])).toEqual({ measure: 'within50', nowPercent: 80, wasPercent: 65 });
   });
 });
 

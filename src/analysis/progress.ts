@@ -11,8 +11,9 @@
  * per week over one median value per local day (so a session of close takes
  * counts as one day), which a stray take cannot bend. Within 25 c, within
  * 50 c and sharp or flat are measured against a key or the nearest semitone,
- * and those are different numbers, so each reference keeps its own series. Pure, no DOM; checked on
- * synthetic takes in test/progress.test.ts.
+ * and those are different numbers, so each reference keeps its own series.
+ * Within 50 c of the nearest semitone is always 100 %, so it has none. Pure,
+ * no DOM; checked on synthetic takes in test/progress.test.ts.
  */
 import type { TakeReport } from './score';
 import type { VoiceReference } from './voice';
@@ -101,7 +102,8 @@ export function takePoint(take: ProgressTake): TakePoint | null {
     values: {
       inTune: inTuneOf(report, style),
       within25: v?.within25 ?? null,
-      within50: v?.within50 ?? null,
+      // No pitch is more than 50 c from a semitone: a constant, not a measure.
+      within50: report.voice?.reference === 'chromatic' ? null : (v?.within50 ?? null),
       bias: v?.biasCents ?? null,
       stability: v?.stabilityCents ?? null,
       scoop: v?.scoopCents ?? null,

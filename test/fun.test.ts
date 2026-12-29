@@ -12,6 +12,7 @@ import { CARD_FAILED, drawCard, renderCardPng } from '../src/app/card-image';
 import { CARD_MARGIN, CARD_WIDTH, cardFileName, layoutCard, localDateString, wrapText } from '../src/app/card-layout';
 import type { CardContent, Measure } from '../src/app/card-layout';
 import { localDay } from '../src/analysis/streak';
+import { measureVoice } from '../src/analysis/voice';
 import { personalBestText, starGlyphs, starsLineFor, starsText, streakChipText } from '../src/app/fun';
 import { mountReportPanel } from '../src/app/panels/report';
 import { mountStreakPanel } from '../src/app/panels/streak';
@@ -169,11 +170,11 @@ describe('the report card panel', () => {
     setPhraseFree: async () => undefined,
   };
 
-  function mounted(mode: 'karaoke' | 'learning') {
+  function mounted(mode: 'karaoke' | 'learning', takes = [summary('b', 2, report(0.82)), summary('a', 1, report(0.7))]) {
     const store = new StateStore({
       ...initialState(),
       mode,
-      takes: [summary('b', 2, report(0.82)), summary('a', 1, report(0.7))],
+      takes,
       reportTakeId: 'b',
     });
     const host = fakeHost();
@@ -186,6 +187,21 @@ describe('the report card panel', () => {
     expect(byTestId(host, 'report-stars').textContent).toBe('★★☆ 2 of 3 stars (in tune on the melody 82%)');
     expect(byTestId(host, 'report-pb').textContent).toContain('82%, up from 70%');
     expect(byTestId(host, 'report-save-card').textContent).toBe('Save card (.png)');
+  });
+
+  it('says why a take with no clear key has no stars, in learning mode only', () => {
+    // One steady note: too few pitch classes to estimate a key from.
+    const frames = Array.from({ length: 80 }, (_, i) => ({ t: i * 0.01, f0: 265 }));
+    const voice = measureVoice(frames, null);
+    expect(voice.reference).toBe('chromatic');
+    const takes = [summary('b', 2, { ...report(0), inTuneRate: null, noMelody: true, voice })];
+    const host = mounted('learning', takes);
+    expect(byTestId(host, 'report-no-stars').textContent).toBe(
+      'No stars for this take: with no clear key, every note counts as within 50 c of some semitone.',
+    );
+    expect(host.byTestId('report-stars')).toBeUndefined();
+    expect(host.byTestId('report-pb')).toBeUndefined();
+    expect(mounted('karaoke', takes).byTestId('report-no-stars')).toBeUndefined();
   });
 
   it('shows none of it in karaoke mode, where there is no card at all', () => {

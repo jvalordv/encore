@@ -35,6 +35,7 @@ describe('describeVoice', () => {
     const voice = measureVoice(take(TUNE.map((m) => m + 0.3)), null);
     const view = describeVoice(voice);
     expect(view.basis).toMatch(/^Judged against the nearest note of C major, a key estimated from your own notes \(fit \d+%\)/);
+    expect(view.basis).toMatch(/; the song's key was missing or unclear for some of your notes\.$/);
     expect(view.intonation).toBe('Intonation: 0% of 16 notes within 25 c and 100% within 50 c; a median 30 c sharp.');
     expect(view.stability).toMatch(/^Held notes: 16 over 650 ms, a typical spread of \d+ c/);
     expect(view.vibrato).toMatch(/^Vibrato: none found on the 16 notes longer than 500 ms\.$/);
@@ -52,7 +53,11 @@ describe('describeVoice', () => {
 
   it('says the semitone fallback in words, and that nothing was found for no notes', () => {
     const chromatic = describeVoice(measureVoice(take([60.3, 62.3]), null));
-    expect(chromatic.basis).toBe('No clear key in what you sang, so each note is judged against the nearest semitone at A = 440 Hz.');
+    expect(chromatic.basis).toBe(
+      "The song's key was missing or unclear for some of your notes and your singing did not point to one, so each note is judged against the nearest semitone at A = 440 Hz.",
+    );
+    // The share within 50 c of a semitone is always 100 %, so it is not said.
+    expect(chromatic.intonation).toBe('Intonation: 0% of 2 notes within 25 c; a median 30 c sharp.');
     const none = describeVoice(measureVoice([], null));
     expect(none.intonation).toBe('No notes were found in this take to measure.');
     expect(none.worstNotes).toEqual([]);

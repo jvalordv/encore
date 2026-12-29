@@ -202,7 +202,14 @@ measure, a share: Strict with a melody, the in-tune share (notes within
 50 c); Strict with no melody, the share of notes within 50 c of their tone
 (the voice section's measure); Open, the share of sung notes on the melody
 or, off it, in the song's key (the in-key share alone when there is no
-melody). A song's stars come from its best take: 1 star from 60 %, 2 from
+melody). Stars are only given where the measure can be missed: a Strict
+no-melody take judged against the nearest semitone (the song's key was
+missing or unclear for some notes and the singing did not point to one) has
+no measure, stars or personal best, because no pitch is more than 50 c from
+a semitone; the card says so, and it and Progress leave that constant
+within-50 c share out. Stars come from the stored report, so older takes
+follow the same rule. A song's stars come from its best take: 1 star from
+60 %, 2 from
 75 %, 3 from 90 %. They show on the report card and on the song's Library
 row, never in karaoke mode. A take is a personal best when its share, in
 whole percent, tops every earlier take of the song measured the same way
