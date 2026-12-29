@@ -7,7 +7,17 @@
  */
 import type { PersonalBest } from '../analysis/stars';
 import type { TakeReport } from '../analysis/score';
-import { STAR_MEASURE_LABELS, starMeasure, starsWithheld, takeStars } from '../analysis/stars';
+import {
+  ESTIMATED_KEY_CHANCE_MAJOR,
+  ESTIMATED_KEY_CHANCE_MINOR,
+  MAX_ESTIMATED_CHANCE,
+  MIN_ESTIMATED_NOTES,
+  modeOfKeyName,
+  STAR_MEASURE_LABELS,
+  starMeasure,
+  starsWithheld,
+  takeStars,
+} from '../analysis/stars';
 import { streakLabel, streakOf } from '../analysis/streak';
 import { copyFor, DEFAULT_SKIN, findSkin } from '../skins';
 import type { Skin } from '../skins/types';
@@ -30,20 +40,38 @@ export function starsText(stars: number, skin: Skin): string {
 
 /**
  * The stars line of a take: the stars in words and the measure they were
- * earned on, so lenient Open stars never pass for Strict ones; '' for none.
+ * earned on, so lenient Open stars never pass for Strict ones. Where random
+ * notes would score something, it says how much, and shows even with no star,
+ * so that a high share without one is explained; else '' for no star.
  */
 export function starsLineFor(report: TakeReport, skin: Skin): string {
   const m = starMeasure(report);
-  const text = starsText(takeStars(report), skin);
-  if (m === null || text === '') return '';
-  return `${text} (${STAR_MEASURE_LABELS[m.id]} ${Math.round(m.value * 100)}%)`;
+  if (m === null) return '';
+  const stars = takeStars(report);
+  const shown = `${STAR_MEASURE_LABELS[m.id]} ${Math.round(m.value * 100)}%`;
+  if (m.chance === 0) return stars > 0 ? `${starsText(stars, skin)} (${shown})` : '';
+  const percent = Math.round(m.chance * 100);
+  // Open's chance holds for the notes off the melody only, so it is worded so.
+  const chance =
+    m.id === 'keyFit' ? `random notes would be in key ${percent}% of the time` : `random notes would score ${percent}%`;
+  // A skin's star copy celebrates, which would read as mockery of a zero.
+  const words = stars > 0 ? starsText(stars, skin) : copyFor(DEFAULT_SKIN, 'songStars').replace('{n}', '0');
+  return `${words} (${shown}; ${chance})`;
 }
 
 /** Why a take has no stars, where the singer would expect some; else ''. */
 export function noStarsLine(report: TakeReport): string {
-  return starsWithheld(report)
-    ? 'No stars for this take: with no clear key, every note counts as within 50 c of some semitone.'
-    : '';
+  if (!starsWithheld(report)) return '';
+  if (report.voice?.reference !== 'estimated_key') {
+    return 'No stars for this take: with no clear key, every note counts as within 50 c of some semitone.';
+  }
+  const mode = modeOfKeyName(report.voice.keyName) === 'major' ? 'major' : 'minor';
+  const chance = mode === 'major' ? ESTIMATED_KEY_CHANCE_MAJOR : ESTIMATED_KEY_CHANCE_MINOR;
+  // Below the limit, only the length of the take can have withheld the stars.
+  if (chance < MAX_ESTIMATED_CHANCE) {
+    return `No stars for this take: a key worked out from your own notes needs at least ${MIN_ESTIMATED_NOTES} of them to be starred against.`;
+  }
+  return `No stars for this take: its key was worked out from your own notes, and against a ${mode} key found that way random notes can score ${Math.round(chance * 100)}%.`;
 }
 
 /** Filled and empty star glyphs for a row, for example "★★☆". */
@@ -51,8 +79,14 @@ export function starGlyphs(stars: number): string {
   return '★'.repeat(stars) + '☆'.repeat(Math.max(0, 3 - stars));
 }
 
-/** The personal-best line: the lead, the measure and both numbers. */
+/**
+ * The personal-best line: the lead, the measure and both numbers. Where the
+ * measured share did not rise, the pair would read as a mistake, so the line
+ * says what did instead.
+ */
 export function personalBestText(best: PersonalBest, skin: Skin): string {
-  const measure = STAR_MEASURE_LABELS[best.measure];
-  return `${copyFor(skin, 'personalBest')}: ${measure} ${best.nowPercent}%, up from ${best.wasPercent}%.`;
+  const now = `${copyFor(skin, 'personalBest')}: ${STAR_MEASURE_LABELS[best.measure]} ${best.nowPercent}%`;
+  return best.wasPercent === null
+    ? `${now}, your furthest above random notes on this song.`
+    : `${now}, up from ${best.wasPercent}%.`;
 }

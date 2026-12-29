@@ -24,14 +24,22 @@ webcam or USB mic.
 
 ## Current state
 
-- **Last done (2026-12-28): W14, stars only where the measure can be
+- **Last done (2026-12-29): W15, stars count only what beats random
+  singing** (owner: "Count above chance"). Against a key, random notes
+  already score 58 % (major) or 75 % (minor), so stars are now counted on
+  the share above that; the percentage shown is still the measured one
+  and the card says what random notes would score. A key guessed from the
+  singer's own notes is a higher bar (85 % major) or gives no stars at
+  all (minor, or under 12 notes). Takes sung against a melody in Strict
+  are unchanged; older takes follow, so stars on songs with no melody
+  drop. **Next:** the owner tries W13 to W15 in Chrome; then W7.
+- **Earlier (2026-12-28): W14, stars only where the measure can be
   missed.** A Strict take on a song with no melody and no usable key is
   judged against the nearest semitone, which no pitch is more than 50 c
   from, so it scored 100 % and three stars however it was sung. Such a
   take now has no stars and no personal best, and its card says why; older
   takes follow, so some song totals drop. The card and Progress no longer
-  show that constant "within 50 c" share. **Next:** the owner answers the
-  question under W14 (stars on minor keys); then the W13 list; then W7.
+  show that constant "within 50 c" share.
 - **Earlier (2026-12-28): W13, record any song and use it as a
   reference.** Link problems are said under the link box, and a video its
   owner blocks outside YouTube offers Open on YouTube and Record it.
@@ -1705,12 +1713,10 @@ Tracks inside a wave share no files and may run in parallel.
   Progress leave the constant within-50 c share out; the two fallback
   lines say what is true (the song's key was missing or unclear for some
   notes). Stars are computed from the stored report, so old takes follow.
-  - Open question for the owner: on a minor key the code counts 9 of 12
-    semitones as in the key, so random notes score 75 %, exactly the
-    two-star cut (58 % on a major key, just under one star). The same
-    holds for Open's in-key share, and a key estimated from the singer's
-    own notes is not a neutral yardstick either. Should stars count only
-    what is above chance?
+  - Found in review: on a minor key the code counts 9 of 12 semitones as
+    in the key, so random notes score 75 %, exactly the two-star cut
+    (58 % on a major key). The owner chose to count only what is above
+    chance: W15.
   - Follow-ups: `referenceFor` (src/analysis/voice.ts) drops the song's
     key for the whole take when one judged note sits in an unclear
     stretch; it could use the key note by note. The saved card (.png) and
@@ -1728,6 +1734,37 @@ Tracks inside a wave share no files and may run in parallel.
     a take if it is separated first and then aligned (34 of 35 right
     excerpts accepted, 0 of 339 from the wrong song; not tried against a
     clean track).
+- [x] **W15: Stars count only what beats random singing** (owner,
+  2026-12-28: "Count above chance"). Every star measure carries a chance
+  level c and the stars are counted on `(share - c) / (1 - c)`
+  (`src/analysis/stars.ts`, table in `docs/COACHING.md`): 0 for the
+  melody; the scale's coverage for the song's key (7/12 major, 9/12
+  minor, averaged over the notes judged and stored with the take as
+  `within50Chance` or `keyChance`); a simulated figure for a key
+  estimated from the singing (0.85 major; 0.92 minor, which is treated as
+  no measure, as is an estimated key with fewer than 12 judged notes);
+  1 for the nearest semitone (W14). Open applies it to the notes off the
+  melody only. The card's stars line names what random notes would
+  score; shown percentages stay the measured ones. A personal best goes
+  by the share above chance. Takes stored before W15 use their single
+  key's mode, else the stricter minor figure.
+  - Needed for 1 / 2 / 3 stars: song key major 83 / 90 / 96 %, minor
+    90 / 94 / 98 %, estimated major key 94 / 96 / 99 %.
+  - Also: the recorder's browser test waits for "at least a second"
+    instead of exactly 0:01 (it failed once on a throttled PC in W14).
+  - Follow-ups: the owner's own recordings scored 61 to 84 % in key, so
+    most no-melody takes will now show no stars: a melody (Get the
+    melody, or another song's melody from W13) is what makes stars
+    reachable. The estimated-key figures assume uniformly random notes; a
+    singer who holds one scale in the wrong key still scores full against
+    a key estimated from their own notes. The Arcade and Dreamhouse
+    personal-best words end in "!" or an emoji and are then followed by
+    a colon.
+  - Checks: 2678 unit and 161 browser tests pass. The browser run
+    crossed midnight, where e2e/library-takes.spec.ts fails for half an
+    hour every night (it stamps a take 30 minutes ago and expects "last
+    sung today"); its 9 tests passed when run again at 00:33. The test
+    should stamp its takes seconds ago, or compute the word.
 - [ ] **W7: Owner test and one bug sweep.** The owner runs the full list:
   solo with a file, a link, a prepared link; learning mode; duet on one
   mic and on two; speakers and headphones. Then one reviewer reads
@@ -1841,6 +1878,8 @@ W14 (2026-12-28, a bug fix with a file:line brief): one builder and one
 reviewer, no fix round, about a quarter of an hour of agent time; the
 orchestrator applied the one wording nit. The checks ran one at a time on
 two cores because of the PC's heat limit, which is what took the time.
+W15 (2026-12-29): builder, reviewer and fixer 0.42 M and 12 minutes,
+plus a 0.08 M fixer for the personal-best rule the brief got wrong.
 
 | Wave | Agent hours | Subagent tokens | Owner |
 |---|---|---|---|

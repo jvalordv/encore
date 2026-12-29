@@ -83,5 +83,5 @@ export function scoreOfTake(take: TakeSummary, scope: TakeScope): TakeScore | nu
   if (!report) return null;
   const measure = starMeasure(report);
   if (measure === null) return null;
-  return { percent: Math.round(measure.value * 100), measure: measure.id, stars: starsFor(measure.value) };
+  return { percent: Math.round(measure.value * 100), measure: measure.id, stars: starsFor(measure.above) };
 }

@@ -89,6 +89,15 @@ export function centsToScale(midi: number, tonic: number, mode: 'major' | 'minor
   return best * 100;
 }
 
+/**
+ * The share of uniformly random pitches that would count as in key: each tone
+ * takes IN_KEY_CENTS either side and the windows do not overlap, which gives
+ * 7/12 for a major scale and 9/12 for a minor one.
+ */
+export function scaleCoverage(mode: 'major' | 'minor'): number {
+  return (scaleTones(mode).length * 2 * IN_KEY_CENTS) / 1200;
+}
+
 /** A pitch against the key at one moment: in key, off key or unclear. */
 export function fitPitch(midi: number, t: number, key: KeyMap | null): KeyFit {
   const segment = keySegmentAt(key, t);
@@ -137,6 +146,12 @@ export interface FreestyleReport {
   unclear: number;
   /** Notes under 150 ms, which are not judged. */
   passing: number;
+  /**
+   * The mean scale coverage of the segments the in and off key notes were
+   * judged in, which is what random pitches would score (stars.ts). Absent
+   * with no such note and on takes stored before it was kept.
+   */
+  keyChance?: number;
   /** The notes off key, in time order. */
   offNotes: OffKeyNote[];
   /** Whether the key could be used for the notes judged. */

@@ -63,7 +63,7 @@ async function startRecording(name: string): Promise<void> {
 
 /** Lets the recorder hear the stand-in tone for about a second, then saves. */
 async function stopAfterASecond(): Promise<void> {
-  await expect(page.getByTestId('record-song-elapsed')).toHaveText('0:01', { timeout: 10_000 });
+  await expect(page.getByTestId('record-song-elapsed')).toHaveText(/^0:0[1-9]$/, { timeout: 10_000 });
   await page.getByTestId('record-song-stop').click();
 }
 

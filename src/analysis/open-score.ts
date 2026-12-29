@@ -21,7 +21,7 @@
 import type { KeyMap } from '../service/types';
 import { inSpans, noteInSpan } from './free-phrases';
 import type { Span } from './free-phrases';
-import { fitFrame, fitNote, keyStatusOver } from './key-fit';
+import { fitFrame, fitNote, isClearSegment, keySegmentAt, keyStatusOver, scaleCoverage } from './key-fit';
 import { hzToMidi } from './pitch';
 import type { PitchFrame } from './pitch';
 import {
@@ -103,13 +103,18 @@ function classify(
 function freestyleReport(notes: readonly SungNote[], key: KeyMap | null): FreestyleReport {
   const report: FreestyleReport = { inKey: 0, offKey: 0, unclear: 0, passing: 0, offNotes: [], keyStatus: 'none' };
   const judgedAt: number[] = [];
+  let covered = 0;
   for (const n of notes) {
     const fit = fitNote(n.midi, n.onsetS, n.offsetS, key);
     if (fit.fit === 'passing') {
       report.passing++;
       continue;
     }
-    judgedAt.push((n.onsetS + n.offsetS) / 2);
+    const at = (n.onsetS + n.offsetS) / 2;
+    judgedAt.push(at);
+    // Unclear notes have no clear segment, so only judged ones add to it.
+    const segment = keySegmentAt(key, at);
+    if (isClearSegment(segment)) covered += scaleCoverage(segment.mode);
     if (fit.fit === 'unclear') {
       report.unclear++;
     } else if (fit.fit === 'in_key') {
@@ -121,6 +126,8 @@ function freestyleReport(notes: readonly SungNote[], key: KeyMap | null): Freest
     }
   }
   report.keyStatus = keyStatusOver(key, judgedAt);
+  const inOrOff = report.inKey + report.offKey;
+  if (inOrOff > 0) report.keyChance = covered / inOrOff;
   return report;
 }
 

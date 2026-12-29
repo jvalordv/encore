@@ -13,7 +13,7 @@ import { CARD_MARGIN, CARD_WIDTH, cardFileName, layoutCard, localDateString, wra
 import type { CardContent, Measure } from '../src/app/card-layout';
 import { localDay } from '../src/analysis/streak';
 import { measureVoice } from '../src/analysis/voice';
-import { personalBestText, starGlyphs, starsLineFor, starsText, streakChipText } from '../src/app/fun';
+import { noStarsLine, personalBestText, starGlyphs, starsLineFor, starsText, streakChipText } from '../src/app/fun';
 import { mountReportPanel } from '../src/app/panels/report';
 import { mountStreakPanel } from '../src/app/panels/streak';
 import { StateStore, initialState } from '../src/app/state';
@@ -54,6 +54,14 @@ describe('words per skin', () => {
     const best = { measure: 'inTune', nowPercent: 82, wasPercent: 70 } as const;
     expect(personalBestText(best, studio)).toBe('New personal best: in tune on the melody 82%, up from 70%.');
     for (const skin of SKINS) expect(personalBestText(best, skin)).toContain('82%');
+  });
+
+  it('gives no earlier number where the measured share did not rise', () => {
+    const best = { measure: 'within50', nowPercent: 82, wasPercent: null } as const;
+    expect(personalBestText(best, studio)).toBe(
+      'New personal best: notes within 50 c 82%, your furthest above random notes on this song.',
+    );
+    for (const skin of SKINS) expect(personalBestText(best, skin)).not.toContain('up from');
   });
 });
 
@@ -107,8 +115,50 @@ describe('the stars line names its measure', () => {
   it('says which share the stars were earned on', () => {
     expect(starsLineFor(report(0.8), studio)).toBe('2 of 3 stars (in tune on the melody 80%)');
     const open = { ...report(0.5), style: 'open' as const, freestyle: { inKey: 19, offKey: 1, unclear: 0, passing: 0, offNotes: [], keyStatus: 'clear' as const }, noMelody: true };
-    expect(starsLineFor(open, studio)).toBe('3 of 3 stars (on the melody or in key 95%)');
+    expect(starsLineFor(open, studio)).toBe(
+      '2 of 3 stars (on the melody or in key 95%; random notes would be in key 75% of the time)',
+    );
     expect(starsLineFor(report(0.3), studio)).toBe('');
+  });
+
+  /** A Strict no-melody report against a key, with the share it measured. */
+  const keyed = (reference: 'song_key' | 'estimated_key', keyName: string, within50: number, judged = 12): TakeReport => ({
+    ...report(0),
+    inTuneRate: null,
+    noMelody: true,
+    voice: { reference, keyName, summary: { judged, within50 } } as TakeReport['voice'],
+  });
+
+  it('says what random notes would score, even where that leaves no star', () => {
+    expect(starsLineFor(keyed('song_key', 'C major', 0.88), studio)).toBe(
+      '1 of 3 stars (notes within 50 c 88%; random notes would score 58%)',
+    );
+    expect(starsLineFor(keyed('song_key', 'C major', 0.5), studio)).toBe(
+      '0 of 3 stars (notes within 50 c 50%; random notes would score 58%)',
+    );
+    expect(noStarsLine(keyed('song_key', 'C major', 0.5))).toBe('');
+  });
+
+  it('words a zero plainly in every skin', () => {
+    for (const skin of [studio, arcade, dreamhouse]) {
+      expect(starsLineFor(keyed('song_key', 'C major', 0.5), skin)).toMatch(/^0 of 3 stars \(/);
+    }
+  });
+
+  it('says why a short take against an estimated major key gives no stars', () => {
+    const r = keyed('estimated_key', 'C major', 1, 11);
+    expect(starsLineFor(r, studio)).toBe('');
+    expect(noStarsLine(r)).toBe(
+      'No stars for this take: a key worked out from your own notes needs at least 12 of them to be starred against.',
+    );
+  });
+
+  it('says why an estimated minor key gives no stars', () => {
+    const r = keyed('estimated_key', 'A minor', 1);
+    expect(starsLineFor(r, studio)).toBe('');
+    expect(noStarsLine(r)).toBe(
+      'No stars for this take: its key was worked out from your own notes, and against a minor key found that way random notes can score 92%.',
+    );
   });
 });
 

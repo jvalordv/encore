@@ -16,7 +16,7 @@ import type { KeyMap } from '../service/types';
 import { measureContour, VIBRATO_MIN_CYCLES, VIBRATO_MIN_HZ } from './contour-fit';
 import type { Vibrato } from './contour-fit';
 import { estimateKey } from './key-estimate';
-import { centsToScale, isClearSegment, keySegmentAt, PASSING_NOTE_S } from './key-fit';
+import { centsToScale, isClearSegment, keySegmentAt, PASSING_NOTE_S, scaleCoverage } from './key-fit';
 import { hzToMidi } from './pitch';
 import type { PitchFrame } from './pitch';
 import { gradeCents, isVoiced, LONG_NOTE_S, percentile, SCOOP_WINDOW_S } from './score';
@@ -71,6 +71,12 @@ export interface VoiceSummary {
   /** Shares of the judged notes within 25 and 50 cents, 0..1. */
   within25: number | null;
   within50: number | null;
+  /**
+   * What random pitches would score on within50: the mean scale coverage of
+   * the key segments the judged notes fell in. Set against the song's key
+   * only, and absent on takes stored before it was kept (stars.ts).
+   */
+  within50Chance?: number;
   /** Held notes measured, and the median of their spreads. */
   held: number;
   stabilityCents: number | null;
@@ -143,20 +149,33 @@ export function mergeRisingScoops(sung: readonly SungNote[]): SungNote[] {
   return out;
 }
 
+/** What the notes are measured against, as referenceFor finds it. */
+interface Reference {
+  reference: VoiceReference;
+  keyName: string | null;
+  confidence: number | null;
+  /** The scale coverage behind the judged notes; the song's key only. */
+  chance?: number;
+  /** A note's signed cents from its tone. */
+  cents: (n: SungNote) => number;
+}
+
 /** The tone each note is measured against, and what that was. */
-function referenceFor(
-  notes: readonly SungNote[],
-  key: KeyMap | null,
-): { reference: VoiceReference; keyName: string | null; confidence: number | null; cents: (n: SungNote) => number } {
+function referenceFor(notes: readonly SungNote[], key: KeyMap | null): Reference {
   const judged = notes.filter((n) => n.offsetS - n.onsetS >= PASSING_NOTE_S - 1e-9);
   const segmentOf = (n: SungNote): ReturnType<typeof keySegmentAt> => keySegmentAt(key, (n.onsetS + n.offsetS) / 2);
   if (key !== null && judged.length > 0 && judged.every((n) => isClearSegment(segmentOf(n)))) {
     const names = new Set<string>();
     for (const s of key.segments) if (isClearSegment(s)) names.add(keyLabel(s.tonic, s.mode));
+    const covered = judged.reduce((sum, n) => {
+      const seg = segmentOf(n);
+      return sum + (isClearSegment(seg) ? scaleCoverage(seg.mode) : 0);
+    }, 0);
     return {
       reference: 'song_key',
       keyName: names.size === 1 ? [...names][0] : null,
       confidence: null,
+      chance: covered / judged.length,
       cents: (n) => {
         const seg = segmentOf(n);
         return isClearSegment(seg) ? centsToScale(n.midi, seg.tonic, seg.mode, key.tuning_cents) : 0;
@@ -273,13 +292,14 @@ export function measureVoice(frames: readonly NoteFrame[], key: KeyMap | null): 
   const ref = referenceFor(sung, key);
   const notes = sung.map((n) => measureNote(n, ref.cents(n)));
   const phrases = phrasesOf(notes);
+  const summary = summarise(notes, phrases, sung);
   return {
     reference: ref.reference,
     keyName: ref.keyName,
     keyConfidence: ref.confidence,
     notes,
     phrases,
-    summary: summarise(notes, phrases, sung),
+    summary: ref.chance === undefined ? summary : { ...summary, within50Chance: ref.chance },
   };
 }
 

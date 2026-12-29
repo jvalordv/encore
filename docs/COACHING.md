@@ -202,25 +202,65 @@ measure, a share: Strict with a melody, the in-tune share (notes within
 50 c); Strict with no melody, the share of notes within 50 c of their tone
 (the voice section's measure); Open, the share of sung notes on the melody
 or, off it, in the song's key (the in-key share alone when there is no
-melody). Stars are only given where the measure can be missed: a Strict
-no-melody take judged against the nearest semitone (the song's key was
-missing or unclear for some notes and the singing did not point to one) has
-no measure, stars or personal best, because no pitch is more than 50 c from
-a semitone; the card says so, and it and Progress leave that constant
-within-50 c share out. Stars come from the stored report, so older takes
-follow the same rule. A song's stars come from its best take: 1 star from
-60 %, 2 from
-75 %, 3 from 90 %. They show on the report card and on the song's Library
-row, never in karaoke mode. A take is a personal best when its share, in
-whole percent, tops every earlier take of the song measured the same way
-(the first take has nothing to beat); the card then shows a short skin
-flourish (still under `prefers-reduced-motion`) and one line with the
-measure and both numbers. The header chip counts days sung in a row, in
-both modes: a day counts when a take with at least 5 voiced frames was
-saved that local day (Mic check takes excluded); yesterday keeps the streak
-alive until today ends. It judges nothing. "Save card (.png)" draws the
-card (song, date, stars, headline, the card's own lines) into a canvas in
-the skin's colours.
+melody).
+
+Random pitches score well against a scale, so stars count only the share
+above chance: `above = max(0, (share - c) / (1 - c))`, where `c` is what
+random notes would score. A song's stars come from its best take: 1 star
+from 60 % above chance, 2 from 75 %, 3 from 90 %. The three levels of `c`:
+
+- **The melody, c = 0.** A melody note at the right time and pitch is not
+  hit by chance to any degree worth correcting, so the share counts as it is.
+- **A key, 0 < c < 1.** Against the song's key `c` is the scale's coverage,
+  7/12 (58 %) for a major segment and 9/12 (75 %) for a minor one, averaged
+  over the notes judged. A key estimated from the singing was chosen to fit
+  the notes, so chance is higher: 0.85 for a major key and 0.92 for a minor
+  one. These come from a seeded simulation of takes of 12 to 200 notes with
+  uniformly random pitch, keeping those that came out with an estimated key;
+  each is the largest mean within-50 c share over the take lengths (both at
+  12 notes), rounded up (`src/analysis/stars.ts` has the table). At 0.9 or
+  more it is treated as c = 1 (below), so a take against an estimated minor
+  key has no stars, personal best or Library percent. Takes shorter than the
+  simulated ones score higher still, so an estimated key with fewer than 12
+  judged notes is treated the same way. Open applies `c` to the notes off the
+  melody only: on-melody share plus the rest times the in-key share above
+  chance.
+- **The nearest semitone, c = 1.** A Strict no-melody take judged against it
+  (the song's key was missing or unclear for some notes and the singing did
+  not point to one) cannot be missed, because no pitch is more than 50 c from
+  a semitone.
+
+Where `c` is 1 the take has no measure, stars or personal best and the card
+says why; for the nearest semitone it and Progress also leave that constant
+within-50 c share out. The share the singer must measure for each star:
+
+| Judged against | c | 1 star | 2 stars | 3 stars |
+|---|---|---|---|---|
+| The melody | 0 | 60 % | 75 % | 90 % |
+| Song key, major | 7/12 | 83.3 % | 89.6 % | 95.8 % |
+| Song key, minor | 9/12 | 90 % | 93.8 % | 97.5 % |
+| Estimated key, major, 12 notes or more | 0.85 | 94 % | 96.3 % | 98.5 % |
+| Estimated key, minor | 0.92 | none | none | none |
+
+The percentages shown are always the measured shares; where `c` is above 0
+the card's stars line also says what random notes would score, even with no
+star. Stars come from the stored report, so older takes follow the same rule;
+one stored without its chance uses its single key's mode, else the minor
+figure. They show on the report card and on the song's Library row, never in
+karaoke mode. A take is a personal best when its share above chance, in whole
+percent, tops that of every earlier take of the song on the same measure (the
+first take has nothing to beat). The chance may differ between those takes: a
+song whose key map mixes a major key and its relative minor gives each take a
+slightly different `c`. The card then shows a short skin flourish (still under
+`prefers-reduced-motion`) and one line with the measure and both measured
+percents; where the measured percent did not rise, the line gives this take's
+alone and says it is the furthest above random notes on this song.
+The header chip counts days sung
+in a row, in both modes: a day counts when a take with at least 5 voiced
+frames was saved that local day (Mic check takes excluded); yesterday keeps
+the streak alive until today ends. It judges nothing. "Save card (.png)"
+draws the card (song, date, stars, headline, the card's own lines) into a
+canvas in the skin's colours.
 
 ## What we do not claim
 
