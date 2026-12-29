@@ -1761,10 +1761,11 @@ Tracks inside a wave share no files and may run in parallel.
     personal-best words end in "!" or an emoji and are then followed by
     a colon.
   - Checks: 2678 unit and 161 browser tests pass. The browser run
-    crossed midnight, where e2e/library-takes.spec.ts fails for half an
-    hour every night (it stamps a take 30 minutes ago and expects "last
-    sung today"); its 9 tests passed when run again at 00:33. The test
-    should stamp its takes seconds ago, or compute the word.
+    crossed midnight, where e2e/library-takes.spec.ts failed for half an
+    hour every night (it stamped a take 30 minutes ago and expected "last
+    sung today"); its 9 tests passed when run again at 00:33. Fixed on
+    2026-12-29: the test stamps its takes seconds ago and works out the
+    word at each check.
 - [ ] **W7: Owner test and one bug sweep.** The owner runs the full list:
   solo with a file, a link, a prepared link; learning mode; duet on one
   mic and on two; speakers and headphones. Then one reviewer reads

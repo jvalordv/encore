@@ -37,6 +37,19 @@ let hashOne = '';
 let hashTwo = '';
 const seeded: { plain: string; scored: string; kept: string } = { plain: '', scored: '', kept: '' };
 
+/** When the three takes were stamped: a few seconds before the rows are read. */
+let seededAt = 0;
+
+/**
+ * The app's word for the local day the takes were stamped on, as of now. The
+ * takes are stamped seconds ago and the word is worked out at each check, so
+ * a run that starts just after midnight or crosses it still agrees with the
+ * page.
+ */
+function sungDay(): string {
+  return new Date(seededAt).toDateString() === new Date().toDateString() ? 'today' : 'yesterday';
+}
+
 const songHash = (): Promise<string | null> =>
   page.evaluate(() => window.encore?.store.state.song?.hash ?? null);
 
@@ -142,31 +155,33 @@ test.afterAll(async () => {
 test('a row counts the active singer\'s takes and says when the last one was sung', async () => {
   await drop('one.wav', songBytes);
   hashOne = (await songHash()) ?? '';
-  const now = Date.now();
-  seeded.plain = await seedTake({ songHash: hashOne, songName: 'one', createdAt: now - 90 * 60_000 });
-  seeded.scored = await seedTake({ songHash: hashOne, songName: 'one', createdAt: now - 30 * 60_000, inTuneRate: 0.8 });
-  seeded.kept = await seedTake({ songHash: hashOne, songName: 'one', createdAt: now - 10 * 60_000, profileId: 'none' });
+  // Seconds apart, not minutes: a take stamped half an hour back falls on
+  // yesterday for the first half hour of every day.
+  seededAt = Date.now();
+  seeded.plain = await seedTake({ songHash: hashOne, songName: 'one', createdAt: seededAt - 3000 });
+  seeded.scored = await seedTake({ songHash: hashOne, songName: 'one', createdAt: seededAt - 2000, inTuneRate: 0.8 });
+  seeded.kept = await seedTake({ songHash: hashOne, songName: 'one', createdAt: seededAt - 1000, profileId: 'none' });
   await drop('two.wav', otherBytes);
   hashTwo = (await songHash()) ?? '';
   expect(hashTwo).not.toBe(hashOne);
 
   await openLibrary();
-  await expect(rowOf('one').getByTestId('library-takes-toggle')).toHaveText('2 takes · last sung today');
+  await expect(rowOf('one').getByTestId('library-takes-toggle')).toHaveText(`2 takes · last sung ${sungDay()}`);
   await expect(rowOf('two').getByTestId('library-takes-toggle')).toHaveCount(0);
 });
 
 test('the All singers switch also counts a take kept with no singer', async () => {
   await page.getByTestId('library-all-singers').check();
-  await expect(rowOf('one').getByTestId('library-takes-toggle')).toHaveText('3 takes · last sung today');
+  await expect(rowOf('one').getByTestId('library-takes-toggle')).toHaveText(`3 takes · last sung ${sungDay()}`);
   await page.getByTestId('library-all-singers').uncheck();
-  await expect(rowOf('one').getByTestId('library-takes-toggle')).toHaveText('2 takes · last sung today');
+  await expect(rowOf('one').getByTestId('library-takes-toggle')).toHaveText(`2 takes · last sung ${sungDay()}`);
 });
 
 test('expanding lists each take with date, time and length, and no figures in karaoke mode', async () => {
   await rowOf('one').getByTestId('library-takes-toggle').click();
   const takes = rowOf('one').getByTestId('library-take');
   await expect(takes).toHaveCount(2);
-  await expect(takes.first().getByTestId('library-take-label')).toContainText(/^Today .*0:04$/);
+  await expect(takes.first().getByTestId('library-take-label')).toContainText(new RegExp(`^${sungDay() === 'today' ? 'Today' : 'Yesterday'} .*0:04$`));
   await expect(page.getByTestId('library-take-score')).toHaveCount(0);
   await expect(takes.first().getByRole('button')).toHaveText(['Replay', 'Open', 'Delete']);
 });
@@ -231,7 +246,7 @@ test('Delete takes two presses, removes that take only and the count drops', asy
   await expect(plain.getByTestId('library-take-delete')).toHaveText('Sure?');
   await expect(takes).toHaveCount(2);
   await plain.getByTestId('library-take-delete').click();
-  await expect(rowOf('one').getByTestId('library-takes-toggle')).toHaveText('1 take · last sung today');
+  await expect(rowOf('one').getByTestId('library-takes-toggle')).toHaveText(`1 take · last sung ${sungDay()}`);
   await expect(rowOf('one').getByTestId('library-take')).toHaveCount(1);
   // Focus moves to the remaining take's Delete, inside the drawer, not to body.
   await expect
